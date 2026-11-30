@@ -1,0 +1,4445 @@
+{
+  "player_idle": {
+    "source_file": "主角-正面 3.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          408,
+          194,
+          1638,
+          1586
+        ],
+        "center": [
+          1023.0,
+          890.0
+        ],
+        "orig_size": [
+          1230,
+          1392
+        ],
+        "saved_size": [
+          1230,
+          1392
+        ]
+      }
+    ]
+  },
+  "player_walk": {
+    "source_file": "主角-走路 3.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          406,
+          364,
+          1640,
+          1588
+        ],
+        "center": [
+          1023.0,
+          976.0
+        ],
+        "orig_size": [
+          1234,
+          1224
+        ],
+        "saved_size": [
+          1234,
+          1224
+        ]
+      },
+      {
+        "index": 2,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          404,
+          260,
+          1642,
+          1620
+        ],
+        "center": [
+          1023.0,
+          940.0
+        ],
+        "orig_size": [
+          1238,
+          1360
+        ],
+        "saved_size": [
+          1238,
+          1360
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          404,
+          156,
+          1640,
+          1620
+        ],
+        "center": [
+          1022.0,
+          888.0
+        ],
+        "orig_size": [
+          1236,
+          1464
+        ],
+        "saved_size": [
+          1236,
+          1464
+        ]
+      },
+      {
+        "index": 4,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          404,
+          262,
+          1640,
+          1620
+        ],
+        "center": [
+          1022.0,
+          941.0
+        ],
+        "orig_size": [
+          1236,
+          1358
+        ],
+        "saved_size": [
+          1236,
+          1358
+        ]
+      },
+      {
+        "index": 5,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          408,
+          366,
+          1638,
+          1586
+        ],
+        "center": [
+          1023.0,
+          976.0
+        ],
+        "orig_size": [
+          1230,
+          1220
+        ],
+        "saved_size": [
+          1230,
+          1220
+        ]
+      }
+    ]
+  },
+  "player_jump": {
+    "source_file": "主角-跳跃 3.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          412,
+          240,
+          1646,
+          1704
+        ],
+        "center": [
+          1029.0,
+          972.0
+        ],
+        "orig_size": [
+          1234,
+          1464
+        ],
+        "saved_size": [
+          1234,
+          1464
+        ]
+      },
+      {
+        "index": 2,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          400,
+          124,
+          1658,
+          1704
+        ],
+        "center": [
+          1029.0,
+          914.0
+        ],
+        "orig_size": [
+          1258,
+          1580
+        ],
+        "saved_size": [
+          1258,
+          1580
+        ]
+      }
+    ]
+  },
+  "usb_scan": {
+    "source_file": "u盘查杀动画.psd",
+    "canvas_size": [
+      1491,
+      1152
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          1491,
+          1152
+        ],
+        "center": [
+          745.5,
+          576.0
+        ],
+        "orig_size": [
+          1491,
+          1152
+        ],
+        "saved_size": [
+          1491,
+          1152
+        ]
+      },
+      {
+        "index": 1,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1064
+        ],
+        "center": [
+          767.5,
+          579.5
+        ],
+        "orig_size": [
+          1373,
+          969
+        ],
+        "saved_size": [
+          1373,
+          969
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 3,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 5,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 6,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 7,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 8,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 9,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1066
+        ],
+        "center": [
+          767.5,
+          580.5
+        ],
+        "orig_size": [
+          1373,
+          971
+        ],
+        "saved_size": [
+          1373,
+          971
+        ]
+      },
+      {
+        "index": 10,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_10.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1066
+        ],
+        "center": [
+          767.5,
+          580.5
+        ],
+        "orig_size": [
+          1373,
+          971
+        ],
+        "saved_size": [
+          1373,
+          971
+        ]
+      },
+      {
+        "index": 11,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_11.png",
+        "bbox": [
+          81,
+          95,
+          1454,
+          1065
+        ],
+        "center": [
+          767.5,
+          580.0
+        ],
+        "orig_size": [
+          1373,
+          970
+        ],
+        "saved_size": [
+          1373,
+          970
+        ]
+      },
+      {
+        "index": 12,
+        "name": "已插入图像",
+        "visible": true,
+        "file": "layer_12.png",
+        "bbox": [
+          80,
+          98,
+          1451,
+          1066
+        ],
+        "center": [
+          765.5,
+          582.0
+        ],
+        "orig_size": [
+          1371,
+          968
+        ],
+        "saved_size": [
+          1371,
+          968
+        ]
+      },
+      {
+        "index": 13,
+        "name": "OK点击后（遮罩用）",
+        "visible": true,
+        "file": "layer_13.png",
+        "bbox": [
+          1129,
+          917,
+          1398,
+          1022
+        ],
+        "center": [
+          1263.5,
+          969.5
+        ],
+        "orig_size": [
+          269,
+          105
+        ],
+        "saved_size": [
+          269,
+          105
+        ]
+      }
+    ]
+  },
+  "install_popup": {
+    "source_file": "开始游戏安装弹窗.psd",
+    "canvas_size": [
+      2848,
+      1600
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2848,
+          1600
+        ],
+        "center": [
+          1424.0,
+          800.0
+        ],
+        "orig_size": [
+          2848,
+          1600
+        ],
+        "saved_size": [
+          1920,
+          1079
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 2",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          490,
+          166,
+          2365,
+          1466
+        ],
+        "center": [
+          1427.5,
+          816.0
+        ],
+        "orig_size": [
+          1875,
+          1300
+        ],
+        "saved_size": [
+          1875,
+          1300
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": false,
+        "file": "layer_02.png",
+        "bbox": [
+          1565,
+          1290,
+          1918,
+          1395
+        ],
+        "center": [
+          1741.5,
+          1342.5
+        ],
+        "orig_size": [
+          353,
+          105
+        ],
+        "saved_size": [
+          353,
+          105
+        ]
+      },
+      {
+        "index": 3,
+        "name": "从选区",
+        "visible": false,
+        "file": "layer_03.png",
+        "bbox": [
+          1963,
+          1290,
+          2295,
+          1395
+        ],
+        "center": [
+          2129.0,
+          1342.5
+        ],
+        "orig_size": [
+          332,
+          105
+        ],
+        "saved_size": [
+          332,
+          105
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": false,
+        "file": "layer_04.png",
+        "bbox": [
+          1353,
+          763,
+          1963,
+          944
+        ],
+        "center": [
+          1658.0,
+          853.5
+        ],
+        "orig_size": [
+          610,
+          181
+        ],
+        "saved_size": [
+          610,
+          181
+        ]
+      },
+      {
+        "index": 5,
+        "name": "从选区",
+        "visible": false,
+        "file": "layer_05.png",
+        "bbox": [
+          1359,
+          454,
+          1969,
+          635
+        ],
+        "center": [
+          1664.0,
+          544.5
+        ],
+        "orig_size": [
+          610,
+          181
+        ],
+        "saved_size": [
+          610,
+          181
+        ]
+      },
+      {
+        "index": 6,
+        "name": "图层 2",
+        "visible": false,
+        "file": "layer_06.png",
+        "bbox": [
+          490,
+          166,
+          2365,
+          1466
+        ],
+        "center": [
+          1427.5,
+          816.0
+        ],
+        "orig_size": [
+          1875,
+          1300
+        ],
+        "saved_size": [
+          1875,
+          1300
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 2",
+        "visible": false,
+        "file": "layer_07.png",
+        "bbox": [
+          490,
+          166,
+          2365,
+          1466
+        ],
+        "center": [
+          1427.5,
+          816.0
+        ],
+        "orig_size": [
+          1875,
+          1300
+        ],
+        "saved_size": [
+          1875,
+          1300
+        ]
+      }
+    ]
+  },
+  "ui_story_dialog": {
+    "source_file": "UI-剧情对话框 2.psd",
+    "canvas_size": [
+      4000,
+      2250
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          4000,
+          2250
+        ],
+        "center": [
+          2000.0,
+          1125.0
+        ],
+        "orig_size": [
+          4000,
+          2250
+        ],
+        "saved_size": [
+          1920,
+          1080
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          1053,
+          347,
+          2727,
+          1470
+        ],
+        "center": [
+          1890.0,
+          908.5
+        ],
+        "orig_size": [
+          1674,
+          1123
+        ],
+        "saved_size": [
+          1674,
+          1123
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          1696,
+          1101,
+          2233,
+          1327
+        ],
+        "center": [
+          1964.5,
+          1214.0
+        ],
+        "orig_size": [
+          537,
+          226
+        ],
+        "saved_size": [
+          537,
+          226
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 1",
+        "visible": false,
+        "file": "layer_03.png",
+        "bbox": [
+          1707,
+          1116,
+          2222,
+          1315
+        ],
+        "center": [
+          1964.5,
+          1215.5
+        ],
+        "orig_size": [
+          515,
+          199
+        ],
+        "saved_size": [
+          515,
+          199
+        ]
+      }
+    ]
+  },
+  "ui_system_dialog": {
+    "source_file": "UI-系统对话框.psd",
+    "canvas_size": [
+      4000,
+      2250
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          4000,
+          2250
+        ],
+        "center": [
+          2000.0,
+          1125.0
+        ],
+        "orig_size": [
+          4000,
+          2250
+        ],
+        "saved_size": [
+          1920,
+          1080
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          1053,
+          347,
+          2727,
+          1470
+        ],
+        "center": [
+          1890.0,
+          908.5
+        ],
+        "orig_size": [
+          1674,
+          1123
+        ],
+        "saved_size": [
+          1674,
+          1123
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          1696,
+          1101,
+          2233,
+          1327
+        ],
+        "center": [
+          1964.5,
+          1214.0
+        ],
+        "orig_size": [
+          537,
+          226
+        ],
+        "saved_size": [
+          537,
+          226
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 1",
+        "visible": false,
+        "file": "layer_03.png",
+        "bbox": [
+          1707,
+          1116,
+          2222,
+          1315
+        ],
+        "center": [
+          1964.5,
+          1215.5
+        ],
+        "orig_size": [
+          515,
+          199
+        ],
+        "saved_size": [
+          515,
+          199
+        ]
+      }
+    ]
+  },
+  "ui_cursor": {
+    "source_file": "UI-像素鼠标箭头.psd",
+    "canvas_size": [
+      550,
+      510
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          550,
+          510
+        ],
+        "center": [
+          275.0,
+          255.0
+        ],
+        "orig_size": [
+          550,
+          510
+        ],
+        "saved_size": [
+          550,
+          510
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          550,
+          510
+        ],
+        "center": [
+          275.0,
+          255.0
+        ],
+        "orig_size": [
+          550,
+          510
+        ],
+        "saved_size": [
+          550,
+          510
+        ]
+      }
+    ]
+  },
+  "menu_software": {
+    "source_file": "主菜单软件素材.psd",
+    "canvas_size": [
+      2338,
+      3508
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2338,
+          3508
+        ],
+        "center": [
+          1169.0,
+          1754.0
+        ],
+        "orig_size": [
+          2338,
+          3508
+        ],
+        "saved_size": [
+          1280,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          38,
+          0,
+          2315,
+          3508
+        ],
+        "center": [
+          1176.5,
+          1754.0
+        ],
+        "orig_size": [
+          2277,
+          3508
+        ],
+        "saved_size": [
+          1246,
+          1920
+        ]
+      }
+    ]
+  },
+  "menu_1x1_nosw": {
+    "source_file": "1比1主菜单（无软件.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      }
+    ]
+  },
+  "menu_1x1_inv": {
+    "source_file": "1比1主菜单（反色.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      }
+    ]
+  },
+  "menu_16x9": {
+    "source_file": "16比9主菜单 (1).psd",
+    "canvas_size": [
+      4000,
+      2250
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          4000,
+          2250
+        ],
+        "center": [
+          2000.0,
+          1125.0
+        ],
+        "orig_size": [
+          4000,
+          2250
+        ],
+        "saved_size": [
+          1920,
+          1080
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          4000,
+          2250
+        ],
+        "center": [
+          2000.0,
+          1125.0
+        ],
+        "orig_size": [
+          4000,
+          2250
+        ],
+        "saved_size": [
+          1920,
+          1080
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          216,
+          222,
+          630,
+          670
+        ],
+        "center": [
+          423.0,
+          446.0
+        ],
+        "orig_size": [
+          414,
+          448
+        ],
+        "saved_size": [
+          414,
+          448
+        ]
+      }
+    ]
+  },
+  "menu_1x1": {
+    "source_file": "1比1主菜单.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      }
+    ]
+  },
+  "bg_blue_code": {
+    "source_file": "背景-蓝色消杀代码.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      }
+    ]
+  },
+  "bg_quarantine": {
+    "source_file": "背景-系统隔离区.psd",
+    "canvas_size": [
+      3500,
+      3500
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 2",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      }
+    ]
+  },
+  "lv4_c1": {
+    "source_file": "背景-熊猫窗口c1+障碍物.psd",
+    "canvas_size": [
+      3500,
+      3500
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "已插入图像",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          885,
+          1141,
+          2738,
+          3013
+        ],
+        "center": [
+          1811.5,
+          2077.0
+        ],
+        "orig_size": [
+          1853,
+          1872
+        ],
+        "saved_size": [
+          1853,
+          1872
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          1567,
+          220,
+          1978,
+          598
+        ],
+        "center": [
+          1772.5,
+          409.0
+        ],
+        "orig_size": [
+          411,
+          378
+        ],
+        "saved_size": [
+          411,
+          378
+        ]
+      },
+      {
+        "index": 4,
+        "name": "未解锁文件夹",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          1567,
+          220,
+          1978,
+          598
+        ],
+        "center": [
+          1772.5,
+          409.0
+        ],
+        "orig_size": [
+          411,
+          378
+        ],
+        "saved_size": [
+          411,
+          378
+        ]
+      },
+      {
+        "index": 5,
+        "name": "图层 10",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          1640,
+          932,
+          1932,
+          1200
+        ],
+        "center": [
+          1786.0,
+          1066.0
+        ],
+        "orig_size": [
+          292,
+          268
+        ],
+        "saved_size": [
+          292,
+          268
+        ]
+      },
+      {
+        "index": 6,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          2507,
+          1335,
+          2798,
+          1610
+        ],
+        "center": [
+          2652.5,
+          1472.5
+        ],
+        "orig_size": [
+          291,
+          275
+        ],
+        "saved_size": [
+          291,
+          275
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          1106,
+          2192,
+          1397,
+          2467
+        ],
+        "center": [
+          1251.5,
+          2329.5
+        ],
+        "orig_size": [
+          291,
+          275
+        ],
+        "saved_size": [
+          291,
+          275
+        ]
+      },
+      {
+        "index": 8,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          188,
+          179,
+          3336,
+          3322
+        ],
+        "center": [
+          1762.0,
+          1750.5
+        ],
+        "orig_size": [
+          3148,
+          3143
+        ],
+        "saved_size": [
+          1920,
+          1917
+        ]
+      }
+    ]
+  },
+  "lv4_c2": {
+    "source_file": "背景-熊猫窗口c2+障碍物.psd",
+    "canvas_size": [
+      3500,
+      3500
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "已插入图像",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          1086,
+          285,
+          2071,
+          2302
+        ],
+        "center": [
+          1578.5,
+          1293.5
+        ],
+        "orig_size": [
+          985,
+          2017
+        ],
+        "saved_size": [
+          938,
+          1920
+        ]
+      },
+      {
+        "index": 3,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          1836,
+          761,
+          2512,
+          955
+        ],
+        "center": [
+          2174.0,
+          858.0
+        ],
+        "orig_size": [
+          676,
+          194
+        ],
+        "saved_size": [
+          676,
+          194
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          1916,
+          1638,
+          2592,
+          1832
+        ],
+        "center": [
+          2254.0,
+          1735.0
+        ],
+        "orig_size": [
+          676,
+          194
+        ],
+        "saved_size": [
+          676,
+          194
+        ]
+      },
+      {
+        "index": 5,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          1533,
+          2874,
+          1944,
+          3252
+        ],
+        "center": [
+          1738.5,
+          3063.0
+        ],
+        "orig_size": [
+          411,
+          378
+        ],
+        "saved_size": [
+          411,
+          378
+        ]
+      },
+      {
+        "index": 6,
+        "name": "未解锁文件夹",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          1533,
+          2874,
+          1944,
+          3252
+        ],
+        "center": [
+          1738.5,
+          3063.0
+        ],
+        "orig_size": [
+          411,
+          378
+        ],
+        "saved_size": [
+          411,
+          378
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 10",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          1366,
+          2236,
+          1658,
+          2504
+        ],
+        "center": [
+          1512.0,
+          2370.0
+        ],
+        "orig_size": [
+          292,
+          268
+        ],
+        "saved_size": [
+          292,
+          268
+        ]
+      },
+      {
+        "index": 8,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          1054,
+          1264,
+          1345,
+          1539
+        ],
+        "center": [
+          1199.5,
+          1401.5
+        ],
+        "orig_size": [
+          291,
+          275
+        ],
+        "saved_size": [
+          291,
+          275
+        ]
+      },
+      {
+        "index": 9,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          188,
+          179,
+          3336,
+          3322
+        ],
+        "center": [
+          1762.0,
+          1750.5
+        ],
+        "orig_size": [
+          3148,
+          3143
+        ],
+        "saved_size": [
+          1920,
+          1917
+        ]
+      }
+    ]
+  },
+  "lv4_c3": {
+    "source_file": "背景-熊猫窗口c3+障碍物.psd",
+    "canvas_size": [
+      3500,
+      3500
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "已插入图像",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          1410,
+          1017,
+          2644,
+          3175
+        ],
+        "center": [
+          2027.0,
+          2096.0
+        ],
+        "orig_size": [
+          1234,
+          2158
+        ],
+        "saved_size": [
+          1098,
+          1920
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 10",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          2091,
+          1109,
+          2383,
+          1377
+        ],
+        "center": [
+          2237.0,
+          1243.0
+        ],
+        "orig_size": [
+          292,
+          268
+        ],
+        "saved_size": [
+          292,
+          268
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          811,
+          581,
+          1759,
+          1814
+        ],
+        "center": [
+          1285.0,
+          1197.5
+        ],
+        "orig_size": [
+          948,
+          1233
+        ],
+        "saved_size": [
+          948,
+          1233
+        ]
+      },
+      {
+        "index": 5,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          1573,
+          214,
+          1984,
+          592
+        ],
+        "center": [
+          1778.5,
+          403.0
+        ],
+        "orig_size": [
+          411,
+          378
+        ],
+        "saved_size": [
+          411,
+          378
+        ]
+      },
+      {
+        "index": 6,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          276,
+          179,
+          300,
+          3322
+        ],
+        "center": [
+          288.0,
+          1750.5
+        ],
+        "orig_size": [
+          24,
+          3143
+        ],
+        "saved_size": [
+          15,
+          1920
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          3195,
+          179,
+          3219,
+          3322
+        ],
+        "center": [
+          3207.0,
+          1750.5
+        ],
+        "orig_size": [
+          24,
+          3143
+        ],
+        "saved_size": [
+          15,
+          1920
+        ]
+      },
+      {
+        "index": 8,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          188,
+          251,
+          3331,
+          275
+        ],
+        "center": [
+          1759.5,
+          263.0
+        ],
+        "orig_size": [
+          3143,
+          24
+        ],
+        "saved_size": [
+          1920,
+          15
+        ]
+      },
+      {
+        "index": 9,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          193,
+          3218,
+          3336,
+          3242
+        ],
+        "center": [
+          1764.5,
+          3230.0
+        ],
+        "orig_size": [
+          3143,
+          24
+        ],
+        "saved_size": [
+          1920,
+          15
+        ]
+      }
+    ]
+  },
+  "lv4_c4": {
+    "source_file": "背景-熊猫窗口c4+障碍物.psd",
+    "canvas_size": [
+      3500,
+      3500
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "已插入图像",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          1759,
+          1758,
+          2364,
+          2948
+        ],
+        "center": [
+          2061.5,
+          2353.0
+        ],
+        "orig_size": [
+          605,
+          1190
+        ],
+        "saved_size": [
+          605,
+          1190
+        ]
+      },
+      {
+        "index": 3,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          2497,
+          2231,
+          2671,
+          2769
+        ],
+        "center": [
+          2584.0,
+          2500.0
+        ],
+        "orig_size": [
+          174,
+          538
+        ],
+        "saved_size": [
+          174,
+          538
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          1932,
+          1335,
+          2084,
+          1781
+        ],
+        "center": [
+          2008.0,
+          1558.0
+        ],
+        "orig_size": [
+          152,
+          446
+        ],
+        "saved_size": [
+          152,
+          446
+        ]
+      },
+      {
+        "index": 5,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          1407,
+          1197,
+          1932,
+          1722
+        ],
+        "center": [
+          1669.5,
+          1459.5
+        ],
+        "orig_size": [
+          525,
+          525
+        ],
+        "saved_size": [
+          525,
+          525
+        ]
+      },
+      {
+        "index": 6,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          1123,
+          2029,
+          1659,
+          2212
+        ],
+        "center": [
+          1391.0,
+          2120.5
+        ],
+        "orig_size": [
+          536,
+          183
+        ],
+        "saved_size": [
+          536,
+          183
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 10",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          2003,
+          1901,
+          2277,
+          2163
+        ],
+        "center": [
+          2140.0,
+          2032.0
+        ],
+        "orig_size": [
+          274,
+          262
+        ],
+        "saved_size": [
+          274,
+          262
+        ]
+      },
+      {
+        "index": 8,
+        "name": "图层 10",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          1273,
+          1812,
+          1535,
+          2086
+        ],
+        "center": [
+          1404.0,
+          1949.0
+        ],
+        "orig_size": [
+          262,
+          274
+        ],
+        "saved_size": [
+          262,
+          274
+        ]
+      },
+      {
+        "index": 9,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          517,
+          370,
+          1603,
+          1812
+        ],
+        "center": [
+          1060.0,
+          1091.0
+        ],
+        "orig_size": [
+          1086,
+          1442
+        ],
+        "saved_size": [
+          1086,
+          1442
+        ]
+      },
+      {
+        "index": 10,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_10.png",
+        "bbox": [
+          1573,
+          214,
+          1984,
+          592
+        ],
+        "center": [
+          1778.5,
+          403.0
+        ],
+        "orig_size": [
+          411,
+          378
+        ],
+        "saved_size": [
+          411,
+          378
+        ]
+      },
+      {
+        "index": 11,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_11.png",
+        "bbox": [
+          478,
+          1491,
+          721,
+          1720
+        ],
+        "center": [
+          599.5,
+          1605.5
+        ],
+        "orig_size": [
+          243,
+          229
+        ],
+        "saved_size": [
+          243,
+          229
+        ]
+      },
+      {
+        "index": 12,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_12.png",
+        "bbox": [
+          603,
+          653,
+          808,
+          846
+        ],
+        "center": [
+          705.5,
+          749.5
+        ],
+        "orig_size": [
+          205,
+          193
+        ],
+        "saved_size": [
+          205,
+          193
+        ]
+      },
+      {
+        "index": 13,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_13.png",
+        "bbox": [
+          1438,
+          470,
+          1643,
+          663
+        ],
+        "center": [
+          1540.5,
+          566.5
+        ],
+        "orig_size": [
+          205,
+          193
+        ],
+        "saved_size": [
+          205,
+          193
+        ]
+      },
+      {
+        "index": 14,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_14.png",
+        "bbox": [
+          276,
+          179,
+          300,
+          3322
+        ],
+        "center": [
+          288.0,
+          1750.5
+        ],
+        "orig_size": [
+          24,
+          3143
+        ],
+        "saved_size": [
+          15,
+          1920
+        ]
+      },
+      {
+        "index": 15,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_15.png",
+        "bbox": [
+          3195,
+          179,
+          3219,
+          3322
+        ],
+        "center": [
+          3207.0,
+          1750.5
+        ],
+        "orig_size": [
+          24,
+          3143
+        ],
+        "saved_size": [
+          15,
+          1920
+        ]
+      },
+      {
+        "index": 16,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_16.png",
+        "bbox": [
+          188,
+          251,
+          3331,
+          275
+        ],
+        "center": [
+          1759.5,
+          263.0
+        ],
+        "orig_size": [
+          3143,
+          24
+        ],
+        "saved_size": [
+          1920,
+          15
+        ]
+      },
+      {
+        "index": 17,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_17.png",
+        "bbox": [
+          193,
+          3218,
+          3336,
+          3242
+        ],
+        "center": [
+          1764.5,
+          3230.0
+        ],
+        "orig_size": [
+          3143,
+          24
+        ],
+        "saved_size": [
+          1920,
+          15
+        ]
+      }
+    ]
+  },
+  "popup_virus": {
+    "source_file": "确认病毒感染.psd",
+    "canvas_size": [
+      2048,
+      1152
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          1152
+        ],
+        "center": [
+          1024.0,
+          576.0
+        ],
+        "orig_size": [
+          2048,
+          1152
+        ],
+        "saved_size": [
+          1920,
+          1080
+        ]
+      },
+      {
+        "index": 1,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          335,
+          338,
+          1738,
+          772
+        ],
+        "center": [
+          1036.5,
+          555.0
+        ],
+        "orig_size": [
+          1403,
+          434
+        ],
+        "saved_size": [
+          1403,
+          434
+        ]
+      }
+    ]
+  },
+  "popup_loading": {
+    "source_file": "文件读取中.psd",
+    "canvas_size": [
+      2848,
+      1600
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2848,
+          1600
+        ],
+        "center": [
+          1424.0,
+          800.0
+        ],
+        "orig_size": [
+          2848,
+          1600
+        ],
+        "saved_size": [
+          1920,
+          1079
+        ]
+      },
+      {
+        "index": 1,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          449,
+          507,
+          2399,
+          1111
+        ],
+        "center": [
+          1424.0,
+          809.0
+        ],
+        "orig_size": [
+          1950,
+          604
+        ],
+        "saved_size": [
+          1920,
+          595
+        ]
+      }
+    ]
+  },
+  "lv3_in2": {
+    "source_file": "背景-文件内部in2+障碍物素材.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          128,
+          130,
+          1369,
+          1922
+        ],
+        "center": [
+          748.5,
+          1026.0
+        ],
+        "orig_size": [
+          1241,
+          1792
+        ],
+        "saved_size": [
+          1241,
+          1792
+        ]
+      },
+      {
+        "index": 3,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          571,
+          128,
+          1491,
+          1044
+        ],
+        "center": [
+          1031.0,
+          586.0
+        ],
+        "orig_size": [
+          920,
+          916
+        ],
+        "saved_size": [
+          920,
+          916
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          1341,
+          878,
+          1948,
+          1027
+        ],
+        "center": [
+          1644.5,
+          952.5
+        ],
+        "orig_size": [
+          607,
+          149
+        ],
+        "saved_size": [
+          607,
+          149
+        ]
+      },
+      {
+        "index": 5,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          818,
+          1213,
+          975,
+          1744
+        ],
+        "center": [
+          896.5,
+          1478.5
+        ],
+        "orig_size": [
+          157,
+          531
+        ],
+        "saved_size": [
+          157,
+          531
+        ]
+      },
+      {
+        "index": 6,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          1117,
+          1803,
+          1209,
+          1895
+        ],
+        "center": [
+          1163.0,
+          1849.0
+        ],
+        "orig_size": [
+          92,
+          92
+        ],
+        "saved_size": [
+          92,
+          92
+        ]
+      },
+      {
+        "index": 7,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          461,
+          149,
+          553,
+          241
+        ],
+        "center": [
+          507.0,
+          195.0
+        ],
+        "orig_size": [
+          92,
+          92
+        ],
+        "saved_size": [
+          92,
+          92
+        ]
+      },
+      {
+        "index": 8,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          1588,
+          768,
+          1680,
+          860
+        ],
+        "center": [
+          1634.0,
+          814.0
+        ],
+        "orig_size": [
+          92,
+          92
+        ],
+        "saved_size": [
+          92,
+          92
+        ]
+      },
+      {
+        "index": 9,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          783,
+          145,
+          946,
+          340
+        ],
+        "center": [
+          864.5,
+          242.5
+        ],
+        "orig_size": [
+          163,
+          195
+        ],
+        "saved_size": [
+          163,
+          195
+        ]
+      },
+      {
+        "index": 10,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_10.png",
+        "bbox": [
+          1496,
+          1684,
+          1744,
+          1968
+        ],
+        "center": [
+          1620.0,
+          1826.0
+        ],
+        "orig_size": [
+          248,
+          284
+        ],
+        "saved_size": [
+          248,
+          284
+        ]
+      },
+      {
+        "index": 11,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_11.png",
+        "bbox": [
+          65,
+          75,
+          389,
+          404
+        ],
+        "center": [
+          227.0,
+          239.5
+        ],
+        "orig_size": [
+          324,
+          329
+        ],
+        "saved_size": [
+          324,
+          329
+        ]
+      },
+      {
+        "index": 12,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_12.png",
+        "bbox": [
+          1689,
+          1699,
+          1961,
+          1949
+        ],
+        "center": [
+          1825.0,
+          1824.0
+        ],
+        "orig_size": [
+          272,
+          250
+        ],
+        "saved_size": [
+          272,
+          250
+        ]
+      },
+      {
+        "index": 13,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_13.png",
+        "bbox": [
+          1463,
+          1024,
+          1829,
+          1231
+        ],
+        "center": [
+          1646.0,
+          1127.5
+        ],
+        "orig_size": [
+          366,
+          207
+        ],
+        "saved_size": [
+          366,
+          207
+        ]
+      }
+    ]
+  },
+  "lv3_in1": {
+    "source_file": "背景-文件内部in1+障碍物素材.psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          138,
+          1030,
+          1932,
+          1927
+        ],
+        "center": [
+          1035.0,
+          1478.5
+        ],
+        "orig_size": [
+          1794,
+          897
+        ],
+        "saved_size": [
+          1794,
+          897
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          833,
+          160,
+          1245,
+          549
+        ],
+        "center": [
+          1039.0,
+          354.5
+        ],
+        "orig_size": [
+          412,
+          389
+        ],
+        "saved_size": [
+          412,
+          389
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          132,
+          834,
+          327,
+          1061
+        ],
+        "center": [
+          229.5,
+          947.5
+        ],
+        "orig_size": [
+          195,
+          227
+        ],
+        "saved_size": [
+          195,
+          227
+        ]
+      },
+      {
+        "index": 5,
+        "name": "被选中的png",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          126,
+          825,
+          331,
+          1071
+        ],
+        "center": [
+          228.5,
+          948.0
+        ],
+        "orig_size": [
+          205,
+          246
+        ],
+        "saved_size": [
+          205,
+          246
+        ]
+      },
+      {
+        "index": 6,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          925,
+          543,
+          1120,
+          771
+        ],
+        "center": [
+          1022.5,
+          657.0
+        ],
+        "orig_size": [
+          195,
+          228
+        ],
+        "saved_size": [
+          195,
+          228
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 9",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          147,
+          614,
+          725,
+          815
+        ],
+        "center": [
+          436.0,
+          714.5
+        ],
+        "orig_size": [
+          578,
+          201
+        ],
+        "saved_size": [
+          578,
+          201
+        ]
+      },
+      {
+        "index": 8,
+        "name": "进度能量条（左右移动）",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          507,
+          634,
+          706,
+          794
+        ],
+        "center": [
+          606.5,
+          714.0
+        ],
+        "orig_size": [
+          199,
+          160
+        ],
+        "saved_size": [
+          199,
+          160
+        ]
+      },
+      {
+        "index": 9,
+        "name": "REPAIRING",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          188,
+          679,
+          685,
+          751
+        ],
+        "center": [
+          436.5,
+          715.0
+        ],
+        "orig_size": [
+          497,
+          72
+        ],
+        "saved_size": [
+          497,
+          72
+        ]
+      },
+      {
+        "index": 10,
+        "name": "DONE",
+        "visible": true,
+        "file": "layer_10.png",
+        "bbox": [
+          231,
+          665,
+          627,
+          766
+        ],
+        "center": [
+          429.0,
+          715.5
+        ],
+        "orig_size": [
+          396,
+          101
+        ],
+        "saved_size": [
+          396,
+          101
+        ]
+      },
+      {
+        "index": 11,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_11.png",
+        "bbox": [
+          1075,
+          1021,
+          1193,
+          1204
+        ],
+        "center": [
+          1134.0,
+          1112.5
+        ],
+        "orig_size": [
+          118,
+          183
+        ],
+        "saved_size": [
+          118,
+          183
+        ]
+      }
+    ]
+  },
+  "lv3_out": {
+    "source_file": "背景-文件内部out+障碍物素材 (1).psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": false,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 7",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          325,
+          128,
+          1931,
+          1642
+        ],
+        "center": [
+          1128.0,
+          885.0
+        ],
+        "orig_size": [
+          1606,
+          1514
+        ],
+        "saved_size": [
+          1606,
+          1514
+        ]
+      },
+      {
+        "index": 3,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          459,
+          1225,
+          1373,
+          1920
+        ],
+        "center": [
+          916.0,
+          1572.5
+        ],
+        "orig_size": [
+          914,
+          695
+        ],
+        "saved_size": [
+          914,
+          695
+        ]
+      },
+      {
+        "index": 4,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          1698,
+          1679,
+          1961,
+          1937
+        ],
+        "center": [
+          1829.5,
+          1808.0
+        ],
+        "orig_size": [
+          263,
+          258
+        ],
+        "saved_size": [
+          263,
+          258
+        ]
+      },
+      {
+        "index": 5,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          1595,
+          1325,
+          1811,
+          1544
+        ],
+        "center": [
+          1703.0,
+          1434.5
+        ],
+        "orig_size": [
+          216,
+          219
+        ],
+        "saved_size": [
+          216,
+          219
+        ]
+      },
+      {
+        "index": 6,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          1057,
+          995,
+          1288,
+          1238
+        ],
+        "center": [
+          1172.5,
+          1116.5
+        ],
+        "orig_size": [
+          231,
+          243
+        ],
+        "saved_size": [
+          231,
+          243
+        ]
+      },
+      {
+        "index": 7,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          1057,
+          1398,
+          1288,
+          1642
+        ],
+        "center": [
+          1172.5,
+          1520.0
+        ],
+        "orig_size": [
+          231,
+          244
+        ],
+        "saved_size": [
+          231,
+          244
+        ]
+      },
+      {
+        "index": 8,
+        "name": "前景",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          0,
+          0,
+          1038,
+          818
+        ],
+        "center": [
+          519.0,
+          409.0
+        ],
+        "orig_size": [
+          1038,
+          818
+        ],
+        "saved_size": [
+          1038,
+          818
+        ]
+      }
+    ]
+  },
+  "lv2_color": {
+    "source_file": "背景-混乱电脑桌面（原色）+障碍物素材 (1).psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          514,
+          1273,
+          853,
+          1382
+        ],
+        "center": [
+          683.5,
+          1327.5
+        ],
+        "orig_size": [
+          339,
+          109
+        ],
+        "saved_size": [
+          339,
+          109
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          1326,
+          733,
+          1908,
+          849
+        ],
+        "center": [
+          1617.0,
+          791.0
+        ],
+        "orig_size": [
+          582,
+          116
+        ],
+        "saved_size": [
+          582,
+          116
+        ]
+      },
+      {
+        "index": 4,
+        "name": "图层 8",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          526,
+          949,
+          778,
+          1247
+        ],
+        "center": [
+          652.0,
+          1098.0
+        ],
+        "orig_size": [
+          252,
+          298
+        ],
+        "saved_size": [
+          252,
+          298
+        ]
+      },
+      {
+        "index": 5,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          1594,
+          840,
+          1910,
+          1113
+        ],
+        "center": [
+          1752.0,
+          976.5
+        ],
+        "orig_size": [
+          316,
+          273
+        ],
+        "saved_size": [
+          316,
+          273
+        ]
+      },
+      {
+        "index": 6,
+        "name": "图层 11",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          740,
+          60,
+          1384,
+          376
+        ],
+        "center": [
+          1062.0,
+          218.0
+        ],
+        "orig_size": [
+          644,
+          316
+        ],
+        "saved_size": [
+          644,
+          316
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          651,
+          128,
+          675,
+          1274
+        ],
+        "center": [
+          663.0,
+          701.0
+        ],
+        "orig_size": [
+          24,
+          1146
+        ],
+        "saved_size": [
+          24,
+          1146
+        ]
+      },
+      {
+        "index": 8,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          1578,
+          128,
+          1602,
+          733
+        ],
+        "center": [
+          1590.0,
+          430.5
+        ],
+        "orig_size": [
+          24,
+          605
+        ],
+        "saved_size": [
+          24,
+          605
+        ]
+      },
+      {
+        "index": 9,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          1048,
+          127,
+          1072,
+          1922
+        ],
+        "center": [
+          1060.0,
+          1024.5
+        ],
+        "orig_size": [
+          24,
+          1795
+        ],
+        "saved_size": [
+          24,
+          1795
+        ]
+      }
+    ]
+  },
+  "lv2_bw": {
+    "source_file": "背景-混乱电脑桌面（黑白）+障碍物素材 (1).psd",
+    "canvas_size": [
+      2048,
+      2048
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          2048,
+          2048
+        ],
+        "center": [
+          1024.0,
+          1024.0
+        ],
+        "orig_size": [
+          2048,
+          2048
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          514,
+          1273,
+          853,
+          1382
+        ],
+        "center": [
+          683.5,
+          1327.5
+        ],
+        "orig_size": [
+          339,
+          109
+        ],
+        "saved_size": [
+          339,
+          109
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 4",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          1326,
+          733,
+          1908,
+          849
+        ],
+        "center": [
+          1617.0,
+          791.0
+        ],
+        "orig_size": [
+          582,
+          116
+        ],
+        "saved_size": [
+          582,
+          116
+        ]
+      },
+      {
+        "index": 4,
+        "name": "图层 8",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          526,
+          949,
+          778,
+          1247
+        ],
+        "center": [
+          652.0,
+          1098.0
+        ],
+        "orig_size": [
+          252,
+          298
+        ],
+        "saved_size": [
+          252,
+          298
+        ]
+      },
+      {
+        "index": 5,
+        "name": "从选区",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          1594,
+          840,
+          1910,
+          1113
+        ],
+        "center": [
+          1752.0,
+          976.5
+        ],
+        "orig_size": [
+          316,
+          273
+        ],
+        "saved_size": [
+          316,
+          273
+        ]
+      },
+      {
+        "index": 6,
+        "name": "图层 11",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          740,
+          60,
+          1384,
+          376
+        ],
+        "center": [
+          1062.0,
+          218.0
+        ],
+        "orig_size": [
+          644,
+          316
+        ],
+        "saved_size": [
+          644,
+          316
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          651,
+          128,
+          675,
+          1274
+        ],
+        "center": [
+          663.0,
+          701.0
+        ],
+        "orig_size": [
+          24,
+          1146
+        ],
+        "saved_size": [
+          24,
+          1146
+        ]
+      },
+      {
+        "index": 8,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          1578,
+          128,
+          1602,
+          733
+        ],
+        "center": [
+          1590.0,
+          430.5
+        ],
+        "orig_size": [
+          24,
+          605
+        ],
+        "saved_size": [
+          24,
+          605
+        ]
+      },
+      {
+        "index": 9,
+        "name": "图层 5",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          1048,
+          127,
+          1072,
+          1922
+        ],
+        "center": [
+          1060.0,
+          1024.5
+        ],
+        "orig_size": [
+          24,
+          1795
+        ],
+        "saved_size": [
+          24,
+          1795
+        ]
+      }
+    ]
+  },
+  "lv1_pcb": {
+    "source_file": "背景-电路板+障碍物素材 (1).psd",
+    "canvas_size": [
+      3500,
+      3500
+    ],
+    "layers": [
+      {
+        "index": 0,
+        "name": "背景",
+        "visible": true,
+        "file": "layer_00.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 1,
+        "name": "图层 1",
+        "visible": true,
+        "file": "layer_01.png",
+        "bbox": [
+          0,
+          0,
+          3500,
+          3500
+        ],
+        "center": [
+          1750.0,
+          1750.0
+        ],
+        "orig_size": [
+          3500,
+          3500
+        ],
+        "saved_size": [
+          1920,
+          1920
+        ]
+      },
+      {
+        "index": 2,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_02.png",
+        "bbox": [
+          2953,
+          1850,
+          3313,
+          3312
+        ],
+        "center": [
+          3133.0,
+          2581.0
+        ],
+        "orig_size": [
+          360,
+          1462
+        ],
+        "saved_size": [
+          360,
+          1462
+        ]
+      },
+      {
+        "index": 3,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_03.png",
+        "bbox": [
+          2404,
+          191,
+          2765,
+          1296
+        ],
+        "center": [
+          2584.5,
+          743.5
+        ],
+        "orig_size": [
+          361,
+          1105
+        ],
+        "saved_size": [
+          361,
+          1105
+        ]
+      },
+      {
+        "index": 4,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_04.png",
+        "bbox": [
+          993,
+          1894,
+          2123,
+          2275
+        ],
+        "center": [
+          1558.0,
+          2084.5
+        ],
+        "orig_size": [
+          1130,
+          381
+        ],
+        "saved_size": [
+          1130,
+          381
+        ]
+      },
+      {
+        "index": 5,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_05.png",
+        "bbox": [
+          993,
+          1020,
+          1354,
+          2265
+        ],
+        "center": [
+          1173.5,
+          1642.5
+        ],
+        "orig_size": [
+          361,
+          1245
+        ],
+        "saved_size": [
+          361,
+          1245
+        ]
+      },
+      {
+        "index": 6,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_06.png",
+        "bbox": [
+          2606,
+          2941,
+          2984,
+          3313
+        ],
+        "center": [
+          2795.0,
+          3127.0
+        ],
+        "orig_size": [
+          378,
+          372
+        ],
+        "saved_size": [
+          378,
+          372
+        ]
+      },
+      {
+        "index": 7,
+        "name": "图层 3",
+        "visible": true,
+        "file": "layer_07.png",
+        "bbox": [
+          1474,
+          2941,
+          1852,
+          3313
+        ],
+        "center": [
+          1663.0,
+          3127.0
+        ],
+        "orig_size": [
+          378,
+          372
+        ],
+        "saved_size": [
+          378,
+          372
+        ]
+      },
+      {
+        "index": 8,
+        "name": "图层 9",
+        "visible": true,
+        "file": "layer_08.png",
+        "bbox": [
+          2920,
+          1568,
+          3313,
+          1825
+        ],
+        "center": [
+          3116.5,
+          1696.5
+        ],
+        "orig_size": [
+          393,
+          257
+        ],
+        "saved_size": [
+          393,
+          257
+        ]
+      },
+      {
+        "index": 9,
+        "name": "图层 12",
+        "visible": true,
+        "file": "layer_09.png",
+        "bbox": [
+          144,
+          1329,
+          666,
+          2201
+        ],
+        "center": [
+          405.0,
+          1765.0
+        ],
+        "orig_size": [
+          522,
+          872
+        ],
+        "saved_size": [
+          522,
+          872
+        ]
+      },
+      {
+        "index": 10,
+        "name": "已插入图像",
+        "visible": true,
+        "file": "layer_10.png",
+        "bbox": [
+          181,
+          1398,
+          450,
+          1668
+        ],
+        "center": [
+          315.5,
+          1533.0
+        ],
+        "orig_size": [
+          269,
+          270
+        ],
+        "saved_size": [
+          269,
+          270
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+# Godot 4 specific
+.godot/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Export builds
+*.pck
+*.zip
