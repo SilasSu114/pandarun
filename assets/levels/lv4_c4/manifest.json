@@ -1,0 +1,207 @@
+{
+  "source": "背景-熊猫窗口c4+障碍物.psd",
+  "canvas_size": [
+    3500,
+    3500
+  ],
+  "layers": [
+    {
+      "index": 0,
+      "name": "背景",
+      "file": "layer_00.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 1,
+      "name": "图层 1",
+      "file": "layer_01.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 2,
+      "name": "已插入图像",
+      "file": "layer_02.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 3,
+      "name": "从选区",
+      "file": "layer_03.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 4,
+      "name": "从选区",
+      "file": "layer_04.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 5,
+      "name": "从选区",
+      "file": "layer_05.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 6,
+      "name": "从选区",
+      "file": "layer_06.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 7,
+      "name": "图层 10",
+      "file": "layer_07.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 8,
+      "name": "图层 10",
+      "file": "layer_08.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 9,
+      "name": "从选区",
+      "file": "layer_09.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 10,
+      "name": "图层 1",
+      "file": "layer_10.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 11,
+      "name": "图层 1",
+      "file": "layer_11.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 12,
+      "name": "图层 1",
+      "file": "layer_12.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 13,
+      "name": "图层 1",
+      "file": "layer_13.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 14,
+      "name": "图层 5",
+      "file": "layer_14.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 15,
+      "name": "图层 5",
+      "file": "layer_15.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 16,
+      "name": "图层 5",
+      "file": "layer_16.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 17,
+      "name": "图层 5",
+      "file": "layer_17.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Godot 4 cache & build outputs
+.godot/
+build/
+*.import
+*.tmp
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local agent tooling
+.agents/

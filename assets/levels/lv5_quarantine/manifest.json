@@ -1,0 +1,31 @@
+{
+  "source": "背景-系统隔离区.psd",
+  "canvas_size": [
+    3500,
+    3500
+  ],
+  "layers": [
+    {
+      "index": 0,
+      "name": "背景",
+      "file": "layer_00.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 1,
+      "name": "图层 2",
+      "file": "layer_01.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}

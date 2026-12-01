@@ -1,0 +1,97 @@
+{
+  "source": "背景-文件内部out+障碍物素材 (1).psd",
+  "canvas_size": [
+    2048,
+    2048
+  ],
+  "layers": [
+    {
+      "index": 1,
+      "name": "图层 7",
+      "file": "layer_01.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 2,
+      "name": "从选区",
+      "file": "layer_02.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 3,
+      "name": "从选区",
+      "file": "layer_03.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 4,
+      "name": "从选区",
+      "file": "layer_04.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 5,
+      "name": "从选区",
+      "file": "layer_05.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 6,
+      "name": "从选区",
+      "file": "layer_06.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 7,
+      "name": "从选区",
+      "file": "layer_07.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 8,
+      "name": "前景",
+      "file": "layer_08.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "source": "背景-文件内部in2+障碍物素材.psd",
+  "canvas_size": [
+    2048,
+    2048
+  ],
+  "layers": [
+    {
+      "index": 1,
+      "name": "图层 4",
+      "file": "layer_01.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 2,
+      "name": "从选区",
+      "file": "layer_02.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 3,
+      "name": "从选区",
+      "file": "layer_03.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 4,
+      "name": "从选区",
+      "file": "layer_04.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 5,
+      "name": "从选区",
+      "file": "layer_05.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 6,
+      "name": "从选区",
+      "file": "layer_06.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 7,
+      "name": "从选区",
+      "file": "layer_07.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 8,
+      "name": "从选区",
+      "file": "layer_08.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 9,
+      "name": "从选区",
+      "file": "layer_09.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 10,
+      "name": "从选区",
+      "file": "layer_10.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 11,
+      "name": "从选区",
+      "file": "layer_11.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 12,
+      "name": "从选区",
+      "file": "layer_12.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 13,
+      "name": "图层 1",
+      "file": "layer_13.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "source": "背景-文件内部in1+障碍物素材.psd",
+  "canvas_size": [
+    2048,
+    2048
+  ],
+  "layers": [
+    {
+      "index": 1,
+      "name": "图层 4",
+      "file": "layer_01.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 2,
+      "name": "从选区",
+      "file": "layer_02.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 3,
+      "name": "图层 1",
+      "file": "layer_03.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 4,
+      "name": "从选区",
+      "file": "layer_04.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 5,
+      "name": "被选中的png",
+      "file": "layer_05.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 6,
+      "name": "从选区",
+      "file": "layer_06.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 7,
+      "name": "图层 9",
+      "file": "layer_07.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 8,
+      "name": "进度能量条（左右移动）",
+      "file": "layer_08.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 9,
+      "name": "REPAIRING",
+      "file": "layer_09.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 10,
+      "name": "DONE",
+      "file": "layer_10.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "index": 11,
+      "name": "从选区",
+      "file": "layer_11.png",
+      "norm_rect": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}
