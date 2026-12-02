@@ -28,6 +28,7 @@ func _ready() -> void:
 	_ray.target_position = Vector2(0, max_length)
 	_ray.collide_with_bodies = true
 	_ray.collide_with_areas = false
+	_ray.hit_from_inside = true
 	add_child(_ray)
 
 	_outer_line = Line2D.new()

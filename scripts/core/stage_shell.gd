@@ -103,24 +103,7 @@ func _build_hud() -> void:
 	tbox.add_child(_angle_label)
 	lbox.add_child(term_card)
 
-	# Objective card
-	var obj_hdr := Label.new()
-	obj_hdr.text = "▸ 当前协议目标 (OBJECTIVE)"
-	obj_hdr.add_theme_font_size_override("font_size", 17)
-	obj_hdr.add_theme_color_override("font_color", Y2KTheme.WIN_NAVY)
-	lbox.add_child(obj_hdr)
-
-	var obj_panel := PanelContainer.new()
-	obj_panel.add_theme_stylebox_override("panel", Y2KTheme.make_bevel_box(Color(0.97, 0.97, 0.92), true, 2))
-	_objective_label = Label.new()
-	_objective_label.text = "初始化中..."
-	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_objective_label.add_theme_font_size_override("font_size", 18)
-	_objective_label.add_theme_color_override("font_color", Color(0.1, 0.1, 0.14))
-	obj_panel.add_child(_objective_label)
-	lbox.add_child(obj_panel)
-
-	# Live Terminal Log
+	# Live Terminal Log (Left sidebar now dedicated cleanly to status + live log)
 	var log_hdr := Label.new()
 	log_hdr.text = "▸ 系统日志终端 (SYSTEM.LOG)"
 	log_hdr.add_theme_font_size_override("font_size", 17)
@@ -138,15 +121,56 @@ func _build_hud() -> void:
 	log_panel.add_child(_log_label)
 	lbox.add_child(log_panel)
 
-	# Right authentic Windows 98 window: CONTROL PROTOCOL
+	# Right authentic Windows 98 window: OBJECTIVE (TOP, HIGH-CONTRAST) + CONTROLS
 	var right_win := Y2KTheme.make_retro_window(
-		"PROTOCOL_HELP.TXT // 操作指南",
+		"MISSION_PROTOCOL.EXE // 当前目标与操作",
 		Vector2(1476, 48),
 		Vector2(420, 984),
 		_theme
 	)
 	add_child(right_win["window"])
 	var rbox: VBoxContainer = right_win["content"]
+
+	# Prominent high-contrast Objective Card at TOP of Right Sidebar
+	var obj_panel := PanelContainer.new()
+	var obj_sb := StyleBoxFlat.new()
+	obj_sb.bg_color = Color(0.05, 0.08, 0.16, 0.98)
+	obj_sb.border_width_left = 4
+	obj_sb.border_width_top = 4
+	obj_sb.border_width_right = 4
+	obj_sb.border_width_bottom = 4
+	obj_sb.border_color = Color(1.0, 0.86, 0.18, 1.0)
+	obj_sb.shadow_color = Color(1.0, 0.78, 0.1, 0.35)
+	obj_sb.shadow_size = 8
+	obj_sb.content_margin_left = 14
+	obj_sb.content_margin_right = 14
+	obj_sb.content_margin_top = 12
+	obj_sb.content_margin_bottom = 14
+	obj_panel.add_theme_stylebox_override("panel", obj_sb)
+
+	var obox := VBoxContainer.new()
+	obox.add_theme_constant_override("separation", 8)
+	obj_panel.add_child(obox)
+
+	var obj_hdr := Label.new()
+	obj_hdr.text = "★ 当前协议目标 // OBJECTIVE"
+	obj_hdr.add_theme_font_size_override("font_size", 20)
+	obj_hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.22))
+	obox.add_child(obj_hdr)
+
+	_objective_label = Label.new()
+	_objective_label.text = "初始化中..."
+	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_label.add_theme_font_size_override("font_size", 22)
+	_objective_label.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+	obox.add_child(_objective_label)
+	rbox.add_child(obj_panel)
+
+	var ctrl_hdr := Label.new()
+	ctrl_hdr.text = "▸ 操作指南 (CONTROLS)"
+	ctrl_hdr.add_theme_font_size_override("font_size", 17)
+	ctrl_hdr.add_theme_color_override("font_color", Y2KTheme.WIN_NAVY)
+	rbox.add_child(ctrl_hdr)
 
 	var keys_panel := PanelContainer.new()
 	keys_panel.add_theme_stylebox_override("panel", Y2KTheme.make_bevel_box(Color(0.95, 0.96, 0.98), true, 2))
@@ -210,40 +234,47 @@ func _build_dialogue_box() -> void:
 	dim.color = Color(0.0, 0.02, 0.06, 0.35)
 	_dialogue_root.add_child(dim)
 
-	# Real PSD Win98 Dialogue Window (960x644 aspect -> 780x523)
+	# Crisp, compact PSD Win98 Dialogue Window (440x295 with nearest pixel filter)
 	_dialogue_bg = TextureRect.new()
-	_dialogue_bg.position = Vector2(570, 515)
-	_dialogue_bg.size = Vector2(780, 523)
+	_dialogue_bg.position = Vector2(740, 710)
+	_dialogue_bg.size = Vector2(440, 295)
 	_dialogue_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_dialogue_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	_dialogue_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if ResourceLoader.exists("res://assets/ui/dialogue_box.png"):
 		_dialogue_bg.texture = load("res://assets/ui/dialogue_box.png")
 	_dialogue_root.add_child(_dialogue_bg)
 
 	# Text positioned cleanly inside the gray body to the right of the portrait
 	_dialogue_text = Label.new()
-	_dialogue_text.position = Vector2(808, 628)
-	_dialogue_text.size = Vector2(505, 195)
+	_dialogue_text.position = Vector2(875, 774)
+	_dialogue_text.size = Vector2(286, 118)
 	_dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialogue_text.add_theme_font_size_override("font_size", 24)
+	_dialogue_text.add_theme_font_size_override("font_size", 16)
 	_dialogue_text.add_theme_color_override("font_color", Color(0.05, 0.05, 0.08))
 	_dialogue_root.add_child(_dialogue_text)
 
 	_dialogue_hint = Label.new()
-	_dialogue_hint.position = Vector2(960, 975)
-	_dialogue_hint.size = Vector2(360, 32)
+	_dialogue_hint.position = Vector2(875, 972)
+	_dialogue_hint.size = Vector2(286, 24)
 	_dialogue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_dialogue_hint.text = "点击 [OK] 或按 [E] 继续 ▼"
-	_dialogue_hint.add_theme_font_size_override("font_size", 18)
+	_dialogue_hint.add_theme_font_size_override("font_size", 13)
 	_dialogue_hint.add_theme_color_override("font_color", Y2KTheme.WIN_NAVY)
 	_dialogue_root.add_child(_dialogue_hint)
 
-	# Clickable button dead-center over the PSD's OK button
+	# Pixel-exact Win98 hotspot over the PSD's OK button (crisp inner dotted focus rect, zero outer border!)
 	var ok_hotspot := Button.new()
-	ok_hotspot.position = Vector2(868, 868)
-	ok_hotspot.size = Vector2(248, 92)
-	ok_hotspot.flat = true
-	ok_hotspot.modulate = Color(1, 1, 1, 0.01)
+	ok_hotspot.position = Vector2(912, 913)
+	ok_hotspot.size = Vector2(135, 50)
+	var ok_norm := StyleBoxEmpty.new()
+	var ok_hov := Y2KTheme.make_nine_slice("focus_dots.png", 8.0, 0.0, 0.0, 0.0, 0.0)
+	var ok_prs := StyleBoxFlat.new()
+	ok_prs.bg_color = Color(0.0, 0.0, 0.0, 0.14)
+	ok_hotspot.add_theme_stylebox_override("normal", ok_norm)
+	ok_hotspot.add_theme_stylebox_override("hover", ok_hov)
+	ok_hotspot.add_theme_stylebox_override("pressed", ok_prs)
+	ok_hotspot.add_theme_stylebox_override("focus", ok_hov)
 	ok_hotspot.pressed.connect(_on_dialogue_confirm)
 	_dialogue_root.add_child(ok_hotspot)
 
@@ -260,7 +291,7 @@ func _build_pause_menu() -> void:
 	dim.color = Color(0.0, 0.02, 0.08, 0.6)
 	_pause_root.add_child(dim)
 
-	var pwin := Y2KTheme.make_retro_window("SYSTEM PAUSED // 系统暂停", Vector2(700, 310), Vector2(520, 420), _theme)
+	var pwin := Y2KTheme.make_retro_window("SYSTEM PAUSED // 系统暂停", Vector2(700, 270), Vector2(520, 490), _theme, toggle_pause)
 	_pause_root.add_child(pwin["window"])
 	var vbox: VBoxContainer = pwin["content"]
 
@@ -268,6 +299,25 @@ func _build_pause_menu() -> void:
 	btn_resume.text = "继续运行 [ESC]"
 	btn_resume.pressed.connect(toggle_pause)
 	vbox.add_child(btn_resume)
+
+	var disp_row := HBoxContainer.new()
+	var disp_lbl := Label.new()
+	disp_lbl.text = "显示模式："
+	disp_lbl.custom_minimum_size = Vector2(120, 0)
+	disp_row.add_child(disp_lbl)
+
+	var disp_opt := OptionButton.new()
+	disp_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	disp_opt.add_item("全屏模式 (Fullscreen)", 0)
+	disp_opt.add_item("窗口化 (1280×720)", 1)
+	disp_opt.selected = 0 if SaveManager.fullscreen else 1
+	disp_opt.item_selected.connect(func(idx: int) -> void:
+		AudioManager.play_sfx("ui_click")
+		SaveManager.apply_display_mode(idx == 0)
+		SaveManager.save()
+	)
+	disp_row.add_child(disp_opt)
+	vbox.add_child(disp_row)
 
 	var btn_crt := CheckButton.new()
 	btn_crt.text = "CRT 扫描线与复古暗角"

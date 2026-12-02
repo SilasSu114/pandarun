@@ -9,6 +9,15 @@ var current_sub_room: String = "main"
 var level_flags: Dictionary = {}
 
 
+func _ready() -> void:
+	get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is BaseButton or node is Slider:
+		(node as Control).focus_mode = Control.FOCUS_NONE
+
+
 func reset_level_flags() -> void:
 	level_flags.clear()
 

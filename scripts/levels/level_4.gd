@@ -3,14 +3,14 @@ extends Node2D
 const STAGE_SIZE := 960.0
 const PSD_SIZE := 1024.0
 const S := STAGE_SIZE / PSD_SIZE  # 0.9375
-const VIRUS_ROTATE_INTERVAL := 3.0
+const VIRUS_ROTATE_INTERVAL := 2.5
 
 var stage: RotationStage
 var shell: StageShell
 var player: Player
 var current_room: String = "c1"  # "c1", "c2", "c3", "c4", "final"
 
-# Virus 3.0s forced rotation HUD & timer
+# Virus 2.5s forced rotation HUD & timer (player can also press Space to fight it!)
 var _virus_timer: float = VIRUS_ROTATE_INTERVAL
 var _virus_active: bool = false
 var _warned_this_cycle: bool = false
@@ -27,6 +27,8 @@ func _ready() -> void:
 	shell.dialogue_finished.connect(func() -> void:
 		if is_instance_valid(player) and not player.is_dead:
 			player.set_physics_frozen(false)
+		if is_instance_valid(stage):
+			stage.allow_player_rotation = true
 		if current_room != "final":
 			_virus_active = true
 	)
@@ -149,7 +151,7 @@ func _load_challenge(room_id: String, show_intro: bool) -> void:
 	stage.position = Vector2(960, 540)
 	stage.rotation = 0.0
 	stage.rotation_steps = 0
-	stage.allow_player_rotation = false  # Space hijacked in Lv.4!
+	stage.allow_player_rotation = not show_intro  # Player CAN press Space to counter-rotate against the virus!
 	shell.set_rotation_angle(0)
 	stage.rotation_finished.connect(func(steps: int) -> void:
 		shell.set_rotation_angle(steps)
@@ -262,8 +264,8 @@ func _make_touch_folder(unlocked_tex: String, locked_tex: String, x1: float, y1:
 
 func _spawn_player_at(psd_x: float, psd_y: float) -> void:
 	player = Player.new()
-	player.max_jumps = 2  # Lv.4 Emergency Cache Boost: Double Jump!
-	player.can_cling_walls = true  # Lv.4 Process Anchor: Hold [E] to cling to obstacles!
+	player.max_jumps = 1
+	player.can_cling_walls = false
 	player.position = Vector2((psd_x - 512.0) * S, (psd_y - 512.0) * S)
 	var col := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -314,13 +316,12 @@ func _build_c1(show_intro: bool) -> void:
 	)
 
 	_spawn_player_at(505, 800)
-	GameState.set_objective("挑战 1/4：【二段跳 (空中W)】+【按住 E 贴住障碍物】对抗强制旋转，触碰顶部【蓝色开关】解锁文件夹")
+	GameState.set_objective("挑战 1/4：病毒每 2.5 秒自动旋转，主动按 [SPACE] 与病毒抢夺旋转节奏，触碰顶部【蓝色开关】解锁文件夹")
 	if show_intro:
 		player.set_physics_frozen(true)
 		shell.show_dialogue([
-			{"speaker": "system", "text": "[病毒劫持警告] 空间旋转控制权已被病毒接管！\n每 3.0 秒强制顺时针旋转 90°，四周红光边框触碰即死！"},
-			{"speaker": "system", "text": "[补丁热加载成功] 底层日志修复激活了两项应急协议：\n①【应急内存缓冲】空中再按 [W] 发动二段跳\n②【进程挂载锚】贴近任意平台按住 [E] 死死吸附固定！"},
-			{"speaker": "panda", "text": "哈哈，老牌杀毒软件防强杀的【进程挂载锚】上线了！旋转前按住 [E] 贴住平台就不会被甩进红光，配合二段跳直捣核心！"}
+			{"speaker": "system", "text": "[病毒干扰警告] 病毒正在后台每 2.5 秒强制顺时针旋转一次空间！\n四周红光边框触碰即死！"},
+			{"speaker": "panda", "text": "哼，想抢我的空间控制权？我也能按 [SPACE] 主动旋转和你抗衡！\n配合它的倒计时抢转落脚，避开巡逻病毒去碰蓝色开关！"}
 		])
 	else:
 		_virus_active = true

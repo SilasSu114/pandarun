@@ -178,8 +178,8 @@ func _build_exit() -> void:
 
 
 func _build_laser_demo_trigger() -> void:
-	# GDD Page 4: when player walks under left floating platform, lock briefly & demonstrate laser sweep!
-	var trig_rect := _psd_rect_to_stage(260, 720, 425, 960)
+	# Strictly centered underneath the left floating platform (x: 257..427) so player is fully sheltered when it triggers!
+	var trig_rect := _psd_rect_to_stage(318, 720, 382, 960)
 	var area := Area2D.new()
 	area.position = trig_rect.get_center()
 	var sh := CollisionShape2D.new()
@@ -245,8 +245,8 @@ func _build_scanning_laser() -> void:
 	laser = ScanningLaser.new()
 	laser.min_x = -418.0
 	laser.max_x = 418.0
-	laser.emitter_y = -422.0
-	laser.max_length = 846.0
+	laser.emitter_y = -420.0
+	laser.max_length = 844.0
 	laser.sweep_speed = 145.0
 	laser.start_going_left = true
 	laser.active = false

@@ -45,19 +45,20 @@ func _build_climax_popup_layer() -> void:
 	_popup_layer.add_child(dim)
 
 	_popup_img = TextureRect.new()
-	_popup_img.position = Vector2(480, 360)
-	_popup_img.size = Vector2(960, 300)
+	_popup_img.position = Vector2(700, 445)
+	_popup_img.size = Vector2(520, 162)
 	_popup_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_popup_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_popup_img.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_popup_layer.add_child(_popup_img)
 
 	var hint := Label.new()
 	hint.name = "ConfirmHint"
-	hint.position = Vector2(0, 690)
-	hint.size = Vector2(1920, 40)
+	hint.position = Vector2(0, 626)
+	hint.size = Vector2(1920, 32)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.text = "按 [E] 或 [ENTER] 确认..."
-	hint.add_theme_font_size_override("font_size", 24)
+	hint.add_theme_font_size_override("font_size", 18)
 	hint.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 	_popup_layer.add_child(hint)
 

@@ -63,12 +63,12 @@ func _build_installer_menu() -> void:
 	tw.tween_property(container, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(container, "modulate:a", 1.0, 0.22)
 
-	# Transparent interactive hotspots aligned to the real PSD buttons:
+	# Pixel-exact interactive hotspots aligned to the real PSD buttons:
 	# 开始游戏 / 继续游戏 / 设置 / 致谢
-	_add_hotspot(container, Rect2(446, 148, 320, 96), _on_start_pressed)
-	_add_hotspot(container, Rect2(446, 300, 320, 96), _on_continue_pressed)
-	_add_hotspot(container, Rect2(552, 560, 190, 62), _on_settings_pressed)
-	_add_hotspot(container, Rect2(760, 560, 168, 62), _on_credits_pressed)
+	_add_hotspot(container, Rect2(447, 143, 311, 101), _on_start_pressed)
+	_add_hotspot(container, Rect2(444, 301, 312, 101), _on_continue_pressed)
+	_add_hotspot(container, Rect2(551, 573, 182, 59), _on_settings_pressed)
+	_add_hotspot(container, Rect2(755, 573, 166, 59), _on_credits_pressed)
 
 
 func _add_hotspot(parent: Control, rect: Rect2, callback: Callable) -> void:
@@ -76,15 +76,10 @@ func _add_hotspot(parent: Control, rect: Rect2, callback: Callable) -> void:
 	btn.position = rect.position
 	btn.size = rect.size
 	var normal := StyleBoxEmpty.new()
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(0.2, 0.6, 1.0, 0.16)
-	hover.border_width_left = 3
-	hover.border_width_top = 3
-	hover.border_width_right = 3
-	hover.border_width_bottom = 3
-	hover.border_color = Color(0.1, 0.35, 0.95, 0.75)
+	# Identical to Win98 '关闭' button: crisp 1px black dotted inner focus rect, ZERO outer solid border!
+	var hover := Y2KTheme.make_nine_slice("focus_dots.png", 8.0, 0.0, 0.0, 0.0, 0.0)
 	var pressed := StyleBoxFlat.new()
-	pressed.bg_color = Color(0.0, 0.12, 0.55, 0.28)
+	pressed.bg_color = Color(0.0, 0.0, 0.0, 0.14)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
@@ -180,7 +175,7 @@ func _enter_level_1() -> void:
 
 func _on_continue_pressed() -> void:
 	_close_sub_window()
-	var w := Y2KTheme.make_retro_window("LEVEL SELECT // 协议节点选择", Vector2(680, 310), Vector2(560, 420), _theme)
+	var w := Y2KTheme.make_retro_window("LEVEL SELECT // 协议节点选择", Vector2(680, 310), Vector2(560, 430), _theme, _close_sub_window)
 	_sub_window = w["window"]
 	add_child(_sub_window)
 	var box: VBoxContainer = w["content"]
@@ -210,10 +205,29 @@ func _on_continue_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	_close_sub_window()
-	var w := Y2KTheme.make_retro_window("SYSTEM SETTINGS // 系统设置", Vector2(700, 340), Vector2(520, 340), _theme)
+	var w := Y2KTheme.make_retro_window("SYSTEM SETTINGS // 系统设置", Vector2(700, 300), Vector2(520, 420), _theme, _close_sub_window)
 	_sub_window = w["window"]
 	add_child(_sub_window)
 	var box: VBoxContainer = w["content"]
+
+	var disp_row := HBoxContainer.new()
+	var disp_lbl := Label.new()
+	disp_lbl.text = "显示模式："
+	disp_lbl.custom_minimum_size = Vector2(120, 0)
+	disp_row.add_child(disp_lbl)
+
+	var disp_opt := OptionButton.new()
+	disp_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	disp_opt.add_item("全屏模式 (Fullscreen)", 0)
+	disp_opt.add_item("窗口化 (1280×720)", 1)
+	disp_opt.selected = 0 if SaveManager.fullscreen else 1
+	disp_opt.item_selected.connect(func(idx: int) -> void:
+		AudioManager.play_sfx("ui_click")
+		SaveManager.apply_display_mode(idx == 0)
+		SaveManager.save()
+	)
+	disp_row.add_child(disp_opt)
+	box.add_child(disp_row)
 
 	var crt := CheckButton.new()
 	crt.text = "启用 CRT 扫描线与复古滤镜"
@@ -249,7 +263,7 @@ func _on_settings_pressed() -> void:
 
 func _on_credits_pressed() -> void:
 	_close_sub_window()
-	var w := Y2KTheme.make_retro_window("ABOUT // 致谢", Vector2(700, 330), Vector2(520, 350), _theme)
+	var w := Y2KTheme.make_retro_window("ABOUT // 致谢", Vector2(700, 330), Vector2(520, 360), _theme, _close_sub_window)
 	_sub_window = w["window"]
 	add_child(_sub_window)
 	var box: VBoxContainer = w["content"]

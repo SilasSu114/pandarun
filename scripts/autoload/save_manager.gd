@@ -5,10 +5,25 @@ const SAVE_PATH := "user://panda_guard_save.json"
 var highest_unlocked_level: int = 1
 var crt_enabled: bool = true
 var master_volume: float = 0.85
+var fullscreen: bool = true
 
 
 func _ready() -> void:
 	load_save()
+	apply_display_mode(fullscreen)
+
+
+func apply_display_mode(is_fullscreen: bool) -> void:
+	fullscreen = is_fullscreen
+	if is_fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		var win_size := Vector2i(1280, 720)
+		DisplayServer.window_set_size(win_size)
+		var usable := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+		var pos := usable.position + (usable.size - win_size) / 2
+		DisplayServer.window_set_position(pos)
 
 
 func unlock_level(level_num: int) -> void:
@@ -22,6 +37,7 @@ func save() -> void:
 		"highest_unlocked_level": highest_unlocked_level,
 		"crt_enabled": crt_enabled,
 		"master_volume": master_volume,
+		"fullscreen": fullscreen,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -39,3 +55,4 @@ func load_save() -> void:
 		highest_unlocked_level = int(parsed.get("highest_unlocked_level", 1))
 		crt_enabled = bool(parsed.get("crt_enabled", true))
 		master_volume = float(parsed.get("master_volume", 0.85))
+		fullscreen = bool(parsed.get("fullscreen", true))

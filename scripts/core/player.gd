@@ -4,7 +4,7 @@ extends CharacterBody2D
 signal died
 
 @export var move_speed: float = 325.0
-@export var jump_velocity: float = -650.0
+@export var jump_velocity: float = -710.0
 @export var gravity: float = 1600.0
 @export var coyote_time: float = 0.11
 @export var jump_buffer_time: float = 0.11
@@ -273,7 +273,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, dir * spd, 0.35 if on_floor else 0.2)
 	if absf(dir) > 0.1 and _grabbed_object == null:
 		_facing = 1 if dir > 0 else -1
-		sprite.flip_h = _facing < 0
+		sprite.flip_h = _facing > 0
 
 	if _grabbed_object != null:
 		if not is_instance_valid(_grabbed_object) or not Input.is_action_pressed("interact"):
