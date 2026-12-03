@@ -1,4 +1,4 @@
-# 《熊猫卫士：逆转协议》 (Panda Guard: Reversal Protocol) — v1.2
+# 《熊猫卫士：逆转协议》 (Panda Guard: Reversal Protocol) — v1.3
 
 一款以**场景顺时针 90° 旋转**为核心机制的 **Y2K 复古电脑系统风格 2D 平台跳跃解谜游戏**（基于 **Godot 4.7** 开发）。
 

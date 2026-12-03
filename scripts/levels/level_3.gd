@@ -27,6 +27,10 @@ func _ready() -> void:
 		if is_instance_valid(stage):
 			stage.allow_player_rotation = true
 	)
+	shell.restart_requested.connect(func() -> void:
+		GameState.push_log("已重置当前子房间：%s" % current_room.to_upper())
+		_load_sub_room(current_room, false)
+	)
 	add_child(shell)
 
 	_build_climax_popup_layer()
@@ -410,31 +414,32 @@ func _build_room_in1(show_intro: bool) -> void:
 func _build_room_in2(show_intro: bool) -> void:
 	var dir := "res://assets/levels/lv3_in2/"
 	_add_full_sprite(stage, dir + "layer_01.png")
-	_add_full_sprite(stage, dir + "layer_02.png")
+	_add_full_sprite(stage, dir + "layer_02_clean.png")
 
-	# Green fixed walls/platforms in IN2
+	# Green fixed walls/platforms in IN2 (flush-aligned to yellow doors to eliminate 1-3px ledges!)
 	for b in [
-		[286, 212, 578, 286],  # upper L horizontal
+		[286, 212, 578, 286],  # upper L horizontal (flush with door2 bottom y=212, left x=286)
 		[506, 66, 578, 286],   # upper L vertical
 		[66, 428, 386, 496],   # mid-left shelf
 		[66, 892, 200, 960],   # bottom-left block
-		[270, 792, 412, 862],  # lower-left shelf
-		[412, 862, 484, 960],  # bottom-center pillar
-		[504, 616, 614, 684],  # center horizontal connector
-		[612, 442, 682, 960],  # main tall vertical divider
+		[270, 792, 410, 862],  # lower-left shelf (flush with door1 left x=410)
+		[486, 615, 612, 684],  # center horizontal connector (flush with door1 top y=615 & right x=486)
+		[612, 440, 682, 960],  # main tall vertical divider (flush with door3 top y=440 & left x=682)
 	]:
 		var r := _psd_rect_to_stage(b[0], b[1], b[2], b[3])
 		_add_collider(stage, r.get_center(), r.size)
 
-	# 3 Shrinkable Yellow Doors (0.4s smooth scale!)
-	var door1 := _make_shrink_door(dir + "door1.png", 410, 615, 486, 864)
-	var door2 := _make_shrink_door(dir + "door2.png", 286, 64, 358, 214)
-	var door3 := _make_shrink_door(dir + "door3.png", 681, 439, 965, 513)
+	# 3 Shrinkable Yellow Doors (0.4s smooth scale, flush-aligned with adjacent green walls!)
+	var door1 := _make_shrink_door(dir + "door1_full.png", 410, 615, 486, 962)
+	var door2 := _make_shrink_door(dir + "door2.png", 286, 64, 358, 212)
+	var door3 := _make_shrink_door(dir + "door3.png", 682, 440, 965, 513)
 
-	# Switch 1: bottom ↕ (layer_06) -> shrink door1 upward
+	# Switch 1: bottom ↕ (layer_06) -> shrink Door #1 upward by the bottom 98px (to y: 615..864)!
 	_make_scale_switch(dir + "layer_06.png", 558, 901, 604, 947, func() -> void:
-		_shrink_door(door1, Vector2(1.0, 0.35), Vector2(0, -door1["size"].y * 0.32), false)
-		GameState.push_log("垂直缩放 #1 激活：下方黄门已向上收缩！")
+		var ratio := 249.0 / 347.0
+		var shift_up := -((347.0 - 249.0) * 0.5) * S
+		_shrink_door(door1, Vector2(1.0, ratio), Vector2(0, shift_up), false)
+		GameState.push_log("垂直缩放 #1 激活：黄色伸缩门已向上收缩，下方通道开启！")
 	)
 	# Switch 2: top ↕ (layer_07) -> shrink door2 upward to disappear
 	_make_scale_switch(dir + "layer_07.png", 230, 74, 276, 120, func() -> void:

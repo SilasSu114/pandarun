@@ -14,6 +14,9 @@ func _ready() -> void:
 	add_to_group("keep_upright")
 	add_to_group("movable")
 	up_direction = Vector2.UP
+	# Disable moving-platform carry so Player wiggling underneath NEVER drags this object horizontally!
+	platform_floor_layers = 0
+	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
 
 
 func setup_visual(tex: Texture2D, target_scale: Vector2, col_size: Vector2) -> void:
@@ -48,5 +51,5 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + gravity * delta, 980.0)
 	if not is_grabbed:
-		velocity.x = lerpf(velocity.x, 0.0, 0.32)
+		velocity.x = 0.0
 	move_and_slide()

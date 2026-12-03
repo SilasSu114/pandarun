@@ -23,6 +23,12 @@ func _ready() -> void:
 		if is_instance_valid(stage) and current_room != "end":
 			stage.allow_player_rotation = true
 	)
+	shell.restart_requested.connect(func() -> void:
+		if _victory_layer != null and _victory_layer.visible:
+			return
+		GameState.push_log("已重置当前区域：%s" % current_room.to_upper())
+		_load_sub_room(current_room, false)
+	)
 	add_child(shell)
 
 	_load_sub_room("c1", true)

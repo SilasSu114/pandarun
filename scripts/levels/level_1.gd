@@ -124,14 +124,10 @@ func _build_real_relay_and_exit() -> void:
 	relay_area.one_shot = true
 	var rshape := CollisionShape2D.new()
 	var rbox := RectangleShape2D.new()
-	rbox.size = relay_rect.size + Vector2(28, 28)
+	rbox.size = relay_rect.size
 	rshape.shape = rbox
 	relay_area.add_child(rshape)
 	relay_area.interacted.connect(_on_relay_collected)
-	relay_area.body_entered.connect(func(b: Node2D) -> void:
-		if b is Player and not relay_collected:
-			relay_area.interact(b)
-	)
 	stage.add_child(relay_area)
 
 	# F_PANEL Exit (layer_09.png + layer_10.png) at exact PSD bbox (48, 395, 189, 638)

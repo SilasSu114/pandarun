@@ -64,11 +64,12 @@ func _build_installer_menu() -> void:
 	tw.tween_property(container, "modulate:a", 1.0, 0.22)
 
 	# Pixel-exact interactive hotspots aligned to the real PSD buttons:
-	# 开始游戏 / 继续游戏 / 设置 / 致谢
+	# 开始游戏 / 继续游戏 / 设置 / 致谢 / 右上角 [X] 退出
 	_add_hotspot(container, Rect2(447, 143, 311, 101), _on_start_pressed)
 	_add_hotspot(container, Rect2(444, 301, 312, 101), _on_continue_pressed)
 	_add_hotspot(container, Rect2(551, 573, 182, 59), _on_settings_pressed)
 	_add_hotspot(container, Rect2(755, 573, 166, 59), _on_credits_pressed)
+	_add_hotspot(container, Rect2(912, 16, 36, 34), _on_exit_pressed)
 
 
 func _add_hotspot(parent: Control, rect: Rect2, callback: Callable) -> void:
@@ -162,8 +163,17 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _usb_playing and (event.is_action_pressed("rotate_cw") or event.is_action_pressed("pause") or event.is_action_pressed("ui_accept")):
+		get_viewport().set_input_as_handled()
 		_usb_playing = false
 		_enter_level_1()
+		return
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		AudioManager.play_sfx("ui_click")
+		if is_instance_valid(_sub_window):
+			_close_sub_window()
+		else:
+			_on_exit_pressed()
 
 
 func _enter_level_1() -> void:
@@ -278,6 +288,45 @@ func _on_credits_pressed() -> void:
 	btn_close.text = "关闭"
 	btn_close.pressed.connect(_close_sub_window)
 	box.add_child(btn_close)
+
+
+func _on_exit_pressed() -> void:
+	_close_sub_window()
+	var w := Y2KTheme.make_retro_window("EXIT // 退出游戏", Vector2(700, 380), Vector2(520, 240), _theme, _close_sub_window)
+	_sub_window = w["window"]
+	add_child(_sub_window)
+	var box: VBoxContainer = w["content"]
+
+	var msg := Label.new()
+	msg.text = "确定要退出《熊猫卫士：逆转协议》吗？"
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	msg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	msg.add_theme_font_size_override("font_size", 21)
+	box.add_child(msg)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	box.add_child(row)
+
+	var btn_yes := Button.new()
+	btn_yes.text = "确认退出"
+	btn_yes.custom_minimum_size = Vector2(180, 48)
+	btn_yes.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		get_tree().quit()
+	)
+	row.add_child(btn_yes)
+
+	var btn_no := Button.new()
+	btn_no.text = "取消"
+	btn_no.custom_minimum_size = Vector2(180, 48)
+	btn_no.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click")
+		_close_sub_window()
+	)
+	row.add_child(btn_no)
 
 
 func _close_sub_window() -> void:

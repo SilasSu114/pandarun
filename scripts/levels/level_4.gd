@@ -32,6 +32,10 @@ func _ready() -> void:
 		if current_room != "final":
 			_virus_active = true
 	)
+	shell.restart_requested.connect(func() -> void:
+		GameState.push_log("已重置当前挑战：%s" % current_room.to_upper())
+		_load_challenge(current_room, false)
+	)
 	add_child(shell)
 
 	_build_virus_countdown_hud()

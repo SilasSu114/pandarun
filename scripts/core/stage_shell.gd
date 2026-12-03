@@ -2,6 +2,7 @@ class_name StageShell
 extends CanvasLayer
 
 signal dialogue_finished
+signal restart_requested
 
 var _theme: Theme
 var _log_label: RichTextLabel
@@ -210,7 +211,7 @@ func _build_hud() -> void:
 	btn_reset.text = "重置当前房间 [R]"
 	btn_reset.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click")
-		get_tree().reload_current_scene()
+		_request_restart()
 	)
 	rbox.add_child(btn_reset)
 
@@ -234,39 +235,39 @@ func _build_dialogue_box() -> void:
 	dim.color = Color(0.0, 0.02, 0.06, 0.35)
 	_dialogue_root.add_child(dim)
 
-	# Crisp, compact PSD Win98 Dialogue Window (440x295 with nearest pixel filter)
+	# HD PSD Win98 Dialogue Window (1280x866 source -> crisp 620x419 display)
 	_dialogue_bg = TextureRect.new()
-	_dialogue_bg.position = Vector2(740, 710)
-	_dialogue_bg.size = Vector2(440, 295)
+	_dialogue_bg.position = Vector2(650, 595)
+	_dialogue_bg.size = Vector2(620, 419)
 	_dialogue_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_dialogue_bg.stretch_mode = TextureRect.STRETCH_SCALE
-	_dialogue_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_dialogue_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if ResourceLoader.exists("res://assets/ui/dialogue_box.png"):
 		_dialogue_bg.texture = load("res://assets/ui/dialogue_box.png")
 	_dialogue_root.add_child(_dialogue_bg)
 
 	# Text positioned cleanly inside the gray body to the right of the portrait
 	_dialogue_text = Label.new()
-	_dialogue_text.position = Vector2(875, 774)
-	_dialogue_text.size = Vector2(286, 118)
+	_dialogue_text.position = Vector2(838, 686)
+	_dialogue_text.size = Vector2(404, 168)
 	_dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialogue_text.add_theme_font_size_override("font_size", 16)
+	_dialogue_text.add_theme_font_size_override("font_size", 20)
 	_dialogue_text.add_theme_color_override("font_color", Color(0.05, 0.05, 0.08))
 	_dialogue_root.add_child(_dialogue_text)
 
 	_dialogue_hint = Label.new()
-	_dialogue_hint.position = Vector2(875, 972)
-	_dialogue_hint.size = Vector2(286, 24)
+	_dialogue_hint.position = Vector2(838, 972)
+	_dialogue_hint.size = Vector2(404, 28)
 	_dialogue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_dialogue_hint.text = "点击 [OK] 或按 [E] 继续 ▼"
-	_dialogue_hint.add_theme_font_size_override("font_size", 13)
+	_dialogue_hint.add_theme_font_size_override("font_size", 15)
 	_dialogue_hint.add_theme_color_override("font_color", Y2KTheme.WIN_NAVY)
 	_dialogue_root.add_child(_dialogue_hint)
 
-	# Pixel-exact Win98 hotspot over the PSD's OK button (crisp inner dotted focus rect, zero outer border!)
+	# Pixel-exact Win98 hotspot over the HD PSD's OK button (crisp inner dotted focus rect, zero outer border!)
 	var ok_hotspot := Button.new()
-	ok_hotspot.position = Vector2(912, 913)
-	ok_hotspot.size = Vector2(135, 50)
+	ok_hotspot.position = Vector2(890, 886)
+	ok_hotspot.size = Vector2(193, 74)
 	var ok_norm := StyleBoxEmpty.new()
 	var ok_hov := Y2KTheme.make_nine_slice("focus_dots.png", 8.0, 0.0, 0.0, 0.0, 0.0)
 	var ok_prs := StyleBoxFlat.new()
@@ -334,7 +335,7 @@ func _build_pause_menu() -> void:
 	btn_restart.text = "重置当前子房间 [R]"
 	btn_restart.pressed.connect(func() -> void:
 		toggle_pause()
-		get_tree().reload_current_scene()
+		_request_restart()
 	)
 	vbox.add_child(btn_restart)
 
@@ -425,6 +426,13 @@ func toggle_pause() -> void:
 	AudioManager.play_sfx("ui_click")
 
 
+func _request_restart() -> void:
+	if restart_requested.get_connections().size() > 0:
+		restart_requested.emit()
+	else:
+		get_tree().reload_current_scene()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _dialogue_root.visible:
 		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("rotate_cw"):
@@ -435,7 +443,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		toggle_pause()
 	elif event.is_action_pressed("restart") and not get_tree().paused:
-		get_tree().reload_current_scene()
+		get_viewport().set_input_as_handled()
+		_request_restart()
 
 
 func _on_log(msg: String) -> void:

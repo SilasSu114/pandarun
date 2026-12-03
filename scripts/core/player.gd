@@ -36,6 +36,9 @@ func _ready() -> void:
 	add_to_group("stage_dynamic")
 	add_to_group("keep_upright")
 	up_direction = Vector2.UP
+	# Prevent carrying or being carried by MovableObjects when stacked vertically
+	platform_floor_layers = 0
+	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
 	_build_visuals()
 	_build_interact_zone()
 
@@ -116,7 +119,8 @@ func _build_interact_zone() -> void:
 	zone.name = "InteractZone"
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(104, 88)
+	# Tightly hugs player body (44x54) so [E] only appears upon actual contact!
+	rect.size = Vector2(54, 60)
 	shape.shape = rect
 	zone.add_child(shape)
 	zone.area_entered.connect(func(area: Area2D) -> void:
@@ -268,20 +272,25 @@ func _physics_process(delta: float) -> void:
 	if _jump_buffer_timer > 0.0:
 		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 
+	var pinned := _is_pinned_under_movable()
 	var dir := Input.get_axis("move_left", "move_right")
-	var spd := move_speed * 0.68 if _grabbed_object != null else move_speed
+	var spd := move_speed
+	if _grabbed_object != null:
+		spd = move_speed * 0.68
+	elif pinned:
+		spd = move_speed * 0.45
 	velocity.x = lerpf(velocity.x, dir * spd, 0.35 if on_floor else 0.2)
 	if absf(dir) > 0.1 and _grabbed_object == null:
 		_facing = 1 if dir > 0 else -1
 		sprite.flip_h = _facing > 0
 
 	if _grabbed_object != null:
-		if not is_instance_valid(_grabbed_object) or not Input.is_action_pressed("interact"):
+		if not is_instance_valid(_grabbed_object) or not Input.is_action_pressed("interact") or absf(global_position.y - _grabbed_object.global_position.y) >= 36.0:
 			_release_grab()
 		else:
 			_grabbed_object.velocity.x = velocity.x
 
-	if _jump_buffer_timer > 0.0 and _grabbed_object == null:
+	if _jump_buffer_timer > 0.0 and _grabbed_object == null and not pinned:
 		if _coyote_timer > 0.0:
 			velocity.y = jump_velocity
 			_coyote_timer = 0.0
@@ -351,8 +360,20 @@ func _get_nearest_movable() -> MovableObject:
 	for item in _nearby_movables:
 		if not is_instance_valid(item):
 			continue
+		# Only allow grabbing when horizontally beside the object (never when standing on top or pinned below!)
+		if absf(global_position.y - item.global_position.y) >= 36.0:
+			continue
 		var d := global_position.distance_squared_to(item.global_position)
 		if d < best_dist:
 			best_dist = d
 			best = item
 	return best
+
+
+func _is_pinned_under_movable() -> bool:
+	for item in _nearby_movables:
+		if not is_instance_valid(item):
+			continue
+		if item.global_position.y < global_position.y - 22.0 and absf(item.global_position.x - global_position.x) < 42.0:
+			return true
+	return false
