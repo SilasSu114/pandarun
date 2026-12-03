@@ -194,7 +194,18 @@ func _on_exit_entered(_p: Node) -> void:
 	GameState.request_glitch(0.8, 0.35)
 	GameState.push_log("F_PANEL 已连通！底层电路脱离成功。")
 	shell.dialogue_finished.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/levels/level_2.tscn")
+		var fade_layer := CanvasLayer.new()
+		fade_layer.layer = 110
+		add_child(fade_layer)
+		var fade := ColorRect.new()
+		fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fade.color = Color(0, 0, 0, 0)
+		fade_layer.add_child(fade)
+		var tw := create_tween()
+		tw.tween_property(fade, "color:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+		tw.finished.connect(func() -> void:
+			get_tree().change_scene_to_file("res://scenes/ui/xp_boot_transition.tscn")
+		)
 	, CONNECT_ONE_SHOT)
 	shell.show_dialogue([
 		{"speaker": "system", "text": "[F_PANEL 接口连通] 正在重新挂载系统桌面……"},

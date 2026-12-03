@@ -51,6 +51,19 @@ func _ready() -> void:
 	_build_scanning_laser()
 	_spawn_player()
 
+	# Smooth 0.45s fade-in from black (seamless arrival from XP Boot screen!)
+	var fade_layer := CanvasLayer.new()
+	fade_layer.layer = 110
+	add_child(fade_layer)
+	var fade := ColorRect.new()
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.color = Color(0, 0, 0, 1.0)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_layer.add_child(fade)
+	var ftw := create_tween()
+	ftw.tween_property(fade, "color:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	ftw.finished.connect(fade_layer.queue_free)
+
 	player.set_physics_frozen(true)
 	GameState.set_objective("向右移动至洋红平台下方观察扫描红光，推拉【像素指针】触碰【青色文件夹】")
 	shell.show_dialogue([
@@ -232,7 +245,7 @@ func _on_exit_entered(_p: Node) -> void:
 	GameState.request_glitch(0.85, 0.35)
 	GameState.push_log("Lv.2 通关！正在进入文件夹内部（Lv.3）……")
 	shell.dialogue_finished.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/levels/level_3.tscn")
+		GameState.play_datamosh_transition("res://scenes/levels/level_3.tscn")
 	, CONNECT_ONE_SHOT)
 	shell.show_dialogue([
 		{"speaker": "system", "text": "[正在打开文件夹...] 检测到深层系统日志异常！"},
