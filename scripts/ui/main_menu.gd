@@ -195,7 +195,7 @@ func _on_continue_pressed() -> void:
 		[2, "Lv.2 混乱电脑桌面 (推拉物体与扫描光线)", "res://scenes/levels/level_2.tscn"],
 		[3, "Lv.3 文件夹表里世界 (OUT / IN1 / IN2)", "res://scenes/levels/level_3.tscn"],
 		[4, "Lv.4 熊猫窗口病毒劫持 (C1~C4 + CORE)", "res://scenes/levels/level_4.tscn"],
-		[5, "Lv.5 系统隔离区与身份认证 (最终关)", "res://scenes/levels/level_5.tscn"],
+		[5, "Lv.5 系统隔离区与权限中心 (磁吸协议终章)", "res://scenes/levels/level_5.tscn"],
 	]
 	for item in levels:
 		var btn := Button.new()

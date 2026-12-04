@@ -8,6 +8,7 @@ var _theme: Theme
 var _log_label: RichTextLabel
 var _objective_label: Label
 var _angle_label: Label
+var _space_help_label: Label
 var _status_badge: Label
 var _crt_rect: ColorRect
 var _dialogue_root: Control
@@ -197,6 +198,8 @@ func _build_hud() -> void:
 		var v := Label.new()
 		v.text = b[1]
 		v.add_theme_font_size_override("font_size", 18)
+		if b[0] == "[SPACE]":
+			_space_help_label = v
 		row.add_child(k)
 		row.add_child(v)
 		kbox.add_child(row)
@@ -417,6 +420,13 @@ func _on_dialogue_confirm() -> void:
 func set_rotation_angle(steps: int) -> void:
 	if _angle_label:
 		_angle_label.text = "GRAVITY ANGLE: %d°  [CW 90° READY]" % [steps * 90]
+
+
+func set_magnet_mode_hud(status_text: String, shards: int, total_shards: int) -> void:
+	if _angle_label:
+		_angle_label.text = "磁吸状态：%s  |  碎片：%d/%d" % [status_text, shards, total_shards]
+	if _space_help_label:
+		_space_help_label.text = "按住磁吸吸附 / 蓄力弹射"
 
 
 func toggle_pause() -> void:

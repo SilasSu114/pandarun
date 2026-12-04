@@ -1,0 +1,654 @@
+{
+  "meta": {
+    "name": "Lv5 C1 - 隔离区磁吸初试",
+    "type": "metroid_region",
+    "size": [
+      34,
+      34
+    ],
+    "grid_unit_px": 32,
+    "origin": "top-left",
+    "beat_scale": "rhythm_seconds",
+    "spawn_pos": [
+      2,
+      32
+    ],
+    "exit_pos": [
+      20,
+      7
+    ],
+    "respawn_animation_ms": 800,
+    "hazard_telegraph_ms": 700,
+    "safety_buffer_seconds": 2.0,
+    "tile_legend": {
+      ".": "空",
+      "X": "实体边界或地面",
+      "P": "单向平台（可从下方穿过，只从上方站立）",
+      "M": "磁吸平台（实心，四面可吸附，可悬浮）",
+      "D": "病毒残留 FILE（E 删除）",
+      "F": "用户文件夹（清完 FILE 后出现，进入即过关）",
+      "C": "日志碎片（可选收集）"
+    },
+    "tile_groups": {
+      "solid": [
+        "X",
+        "M"
+      ],
+      "hazard": [],
+      "reward": [
+        "D",
+        "F",
+        "C"
+      ],
+      "platform": [
+        "P",
+        "M"
+      ],
+      "enemy": [],
+      "spawn": [],
+      "exit": [
+        "F"
+      ]
+    },
+    "movement_params": {
+      "jump_height": 3,
+      "jump_distance": 4,
+      "dash_distance": 0,
+      "max_run": 205,
+      "coyote": 0.1,
+      "buffer": 0.1,
+      "gravity": 900,
+      "max_fall": 20,
+      "wall_jump": 0,
+      "attach": {
+        "key": "Space",
+        "v_max_cells_per_s": 28,
+        "v_min_ratio": 0.4,
+        "charge_full_s": 0.8,
+        "charge_min_s": 0.15,
+        "gravity_cells_per_s2": 28.125,
+        "attach_range_cells": 0.25,
+        "air_control_during_launch": false,
+        "design_limits": {
+          "max_rise_cells": 11,
+          "max_span_cells_drop3": 10,
+          "max_span_cells_drop5": 12
+        }
+      }
+    }
+  },
+  "graph": {
+    "rooms": [
+      {
+        "id": "c1_floor",
+        "type": "corridor",
+        "start": true,
+        "threat": 0.0,
+        "purpose": "teach_launch_up"
+      },
+      {
+        "id": "c1_p1",
+        "type": "corridor",
+        "threat": 0.0,
+        "purpose": "teach_launch_side"
+      },
+      {
+        "id": "c1_p2",
+        "type": "arena",
+        "threat": 0.0,
+        "purpose": "teach_relay"
+      },
+      {
+        "id": "c1_p3",
+        "type": "arena",
+        "threat": 0.0,
+        "purpose": "relay_to_folder"
+      },
+      {
+        "id": "c1_p4",
+        "type": "safe",
+        "threat": 0.0,
+        "purpose": "enter_user_folder"
+      }
+    ],
+    "edges": [
+      {
+        "from": "c1_floor",
+        "to": "c1_p1",
+        "kind": "corridor"
+      },
+      {
+        "from": "c1_p1",
+        "to": "c1_p2",
+        "kind": "corridor",
+        "opens_on": "file_1_deleted"
+      },
+      {
+        "from": "c1_p2",
+        "to": "c1_p3",
+        "kind": "corridor",
+        "opens_on": "file_2_deleted"
+      },
+      {
+        "from": "c1_p3",
+        "to": "c1_p4",
+        "kind": "corridor",
+        "opens_on": "file_3_deleted"
+      }
+    ]
+  },
+  "checkpoints": [
+    {
+      "id": "c1-entry",
+      "pos": [
+        2,
+        32
+      ]
+    }
+  ],
+  "hazards": [],
+  "markers": {
+    "PRIMARY": [
+      [
+        2,
+        32
+      ],
+      [
+        5,
+        32
+      ],
+      [
+        5,
+        22
+      ],
+      [
+        11,
+        22
+      ],
+      [
+        9,
+        19
+      ],
+      [
+        20,
+        24
+      ],
+      [
+        27,
+        24
+      ],
+      [
+        21,
+        24
+      ],
+      [
+        12,
+        15
+      ],
+      [
+        4,
+        15
+      ],
+      [
+        6,
+        15
+      ],
+      [
+        20,
+        7
+      ]
+    ],
+    "SIDE": [
+      [
+        10,
+        32
+      ],
+      [
+        16,
+        21
+      ]
+    ],
+    "GATE": [
+      [
+        20,
+        7
+      ]
+    ],
+    "LANDMARK": [
+      [
+        20,
+        7
+      ]
+    ],
+    "BREADCRUMB": [
+      [
+        10,
+        32
+      ],
+      [
+        11,
+        21
+      ],
+      [
+        16,
+        21
+      ]
+    ],
+    "CONTRAST_NODE": [
+      [
+        5,
+        32
+      ],
+      [
+        9,
+        19
+      ],
+      [
+        21,
+        24
+      ],
+      [
+        6,
+        15
+      ]
+    ],
+    "SAFEPOINT": [
+      [
+        2,
+        32
+      ],
+      [
+        5,
+        22
+      ],
+      [
+        20,
+        24
+      ],
+      [
+        12,
+        15
+      ]
+    ],
+    "VIEW_GOAL": [
+      [
+        20,
+        7
+      ]
+    ]
+  },
+  "beat": [
+    {
+      "id": "c1-b01",
+      "type": "checkpoint",
+      "t_start": 0,
+      "t_end": 4,
+      "intensity": 0.05,
+      "new_mechanic": false,
+      "reward": false,
+      "pos": [
+        2,
+        32
+      ]
+    },
+    {
+      "id": "c1-b02",
+      "type": "teach",
+      "t_start": 4,
+      "t_end": 14,
+      "intensity": 0.15,
+      "new_mechanic": true,
+      "reward": false
+    },
+    {
+      "id": "c1-b03",
+      "type": "combo",
+      "t_start": 14,
+      "t_end": 26,
+      "intensity": 0.25,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c1-b04",
+      "type": "peak",
+      "t_start": 26,
+      "t_end": 40,
+      "intensity": 0.45,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c1-b05",
+      "type": "valley",
+      "t_start": 40,
+      "t_end": 46,
+      "intensity": 0.1,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c1-b06",
+      "type": "combo",
+      "t_start": 46,
+      "t_end": 58,
+      "intensity": 0.35,
+      "new_mechanic": false,
+      "reward": false
+    },
+    {
+      "id": "c1-b07",
+      "type": "reward",
+      "t_start": 58,
+      "t_end": 64,
+      "intensity": 0.05,
+      "new_mechanic": false,
+      "reward": true,
+      "pos": [
+        20,
+        7
+      ]
+    }
+  ],
+  "mechanics": {
+    "new_ability": "magnet_attach",
+    "tutorial": false,
+    "ability_progression": [],
+    "teach_mechanics": [
+      "attach",
+      "charge",
+      "launch_up",
+      "launch_side",
+      "relay"
+    ],
+    "interaction_tiles": {
+      "D": "病毒残留 FILE；E 删除后点亮下一组磁吸平台",
+      "F": "用户文件夹；三份 FILE 删除后出现，进入即进入 C2",
+      "C": "日志碎片；可选收集，计入调试画廊"
+    },
+    "magnets": {
+      "M1": [
+        [
+          4,
+          33
+        ],
+        [
+          5,
+          33
+        ],
+        [
+          6,
+          33
+        ],
+        [
+          7,
+          33
+        ]
+      ],
+      "M2": [
+        [
+          8,
+          18
+        ],
+        [
+          8,
+          19
+        ]
+      ],
+      "M3": [
+        [
+          21,
+          25
+        ]
+      ],
+      "M4": [
+        [
+          22,
+          9
+        ],
+        [
+          22,
+          10
+        ],
+        [
+          22,
+          11
+        ],
+        [
+          22,
+          12
+        ],
+        [
+          22,
+          13
+        ]
+      ],
+      "M5": [
+        [
+          6,
+          16
+        ]
+      ],
+      "M6": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    "initially_powered": [
+      "M1"
+    ],
+    "state_gates": [
+      {
+        "id": "file_1_deleted",
+        "source": [
+          11,
+          22
+        ],
+        "powers": [
+          "M2"
+        ]
+      },
+      {
+        "id": "file_2_deleted",
+        "source": [
+          27,
+          24
+        ],
+        "powers": [
+          "M3",
+          "M4"
+        ]
+      },
+      {
+        "id": "file_3_deleted",
+        "source": [
+          4,
+          15
+        ],
+        "powers": [
+          "M5",
+          "M6"
+        ],
+        "reveals": [
+          "F"
+        ]
+      }
+    ],
+    "attach_links": [
+      {
+        "id": "c1-up-1",
+        "magnet": "M1",
+        "attach_cell": [
+          5,
+          32
+        ],
+        "dir": [
+          0,
+          -1
+        ],
+        "charge": [
+          0.8,
+          1.0
+        ],
+        "expect_land_rows": [
+          22
+        ],
+        "note": "地面磁吸垫上弹 10 格，穿过 P1 落在 P1 上"
+      },
+      {
+        "id": "c1-side-1",
+        "magnet": "M2",
+        "attach_cell": [
+          9,
+          19
+        ],
+        "dir": [
+          1,
+          0
+        ],
+        "charge": [
+          0.55,
+          1.0
+        ],
+        "expect_land_rows": [
+          24
+        ],
+        "note": "从 M2 右侧面平弹，落差 5 格，落在 P2 上"
+      },
+      {
+        "id": "c1-relay-up",
+        "magnet": "M3",
+        "attach_cell": [
+          21,
+          24
+        ],
+        "dir": [
+          0,
+          -1
+        ],
+        "charge": [
+          0.8,
+          1.0
+        ],
+        "expect_attach": [
+          "M4"
+        ],
+        "note": "从 M3 上弹，空中按住 Space 吸附 M4 右侧面"
+      },
+      {
+        "id": "c1-relay-side",
+        "magnet": "M4",
+        "attach_cell": [
+          21,
+          12
+        ],
+        "dir": [
+          -1,
+          0
+        ],
+        "charge": [
+          0.5,
+          1.0
+        ],
+        "expect_land_rows": [
+          15
+        ],
+        "note": "从 M4 左侧面平弹，落在 P3 上"
+      },
+      {
+        "id": "c1-relay2-up",
+        "magnet": "M5",
+        "attach_cell": [
+          6,
+          15
+        ],
+        "dir": [
+          0,
+          -1
+        ],
+        "charge": [
+          0.8,
+          1.0
+        ],
+        "expect_attach": [
+          "M6"
+        ],
+        "note": "从 M5 上弹，空中吸附 M6 右侧面"
+      },
+      {
+        "id": "c1-relay2-side",
+        "magnet": "M6",
+        "attach_cell": [
+          6,
+          3
+        ],
+        "dir": [
+          1,
+          0
+        ],
+        "charge": [
+          0.5,
+          1.0
+        ],
+        "expect_land_rows": [
+          7
+        ],
+        "note": "从 M6 右侧面平弹，落在 P4 上，进入用户文件夹"
+      }
+    ]
+  },
+  "grid": [
+    "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "X....M...........................X",
+    "X....M...........................X",
+    "X....M...........................X",
+    "X....M...........................X",
+    "X....M...........................X",
+    "X................................X",
+    "X...................F............X",
+    "X............PPPPPPPPPPPPPP......X",
+    "X.....................M..........X",
+    "X.....................M..........X",
+    "X.....................M..........X",
+    "X.....................M..........X",
+    "X.....................M..........X",
+    "X................................X",
+    "X...D............................X",
+    "X.PPPPMPPPPPPPP..................X",
+    "X................................X",
+    "X.......M........................X",
+    "X.......M........................X",
+    "X................................X",
+    "X..........C....C................X",
+    "X..........D.....................X",
+    "X.PPPPPPPPPPP....................X",
+    "X..........................D.....X",
+    "X.................PPPMPPPPPPP....X",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "X.........C......................X",
+    "XXXXMMMMXXXXXXXXXXXXXXXXXXXXXXXXXX"
+  ]
+}

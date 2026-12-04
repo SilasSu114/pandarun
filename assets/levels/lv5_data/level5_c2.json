@@ -1,0 +1,762 @@
+{
+  "meta": {
+    "name": "Lv5 C2 - 权限控制中心",
+    "type": "metroid_region",
+    "size": [
+      34,
+      34
+    ],
+    "grid_unit_px": 32,
+    "origin": "top-left",
+    "beat_scale": "rhythm_seconds",
+    "spawn_pos": [
+      2,
+      25
+    ],
+    "exit_pos": [
+      18,
+      11
+    ],
+    "respawn_animation_ms": 800,
+    "hazard_telegraph_ms": 700,
+    "safety_buffer_seconds": 2.0,
+    "tile_legend": {
+      ".": "空",
+      "X": "实体边界或地面",
+      "P": "单向平台（可从下方穿过，只从上方站立）",
+      "M": "磁吸平台（实心，四面可吸附，可悬浮）",
+      "T": "受污染平台（站立 3s 预警后消失，2s 后恢复）",
+      "B": "权限开关 R/W/X（触碰即触发）",
+      "Q": "关闭按钮（三个权限恢复后出现，E 关闭文件夹）",
+      "E": "病毒（触碰即死，巡逻）",
+      "C": "日志碎片（可选收集）"
+    },
+    "tile_groups": {
+      "solid": [
+        "X",
+        "M"
+      ],
+      "hazard": [],
+      "reward": [
+        "B",
+        "Q",
+        "C"
+      ],
+      "platform": [
+        "P",
+        "M",
+        "T"
+      ],
+      "enemy": [
+        "E"
+      ],
+      "spawn": [],
+      "exit": [
+        "Q"
+      ]
+    },
+    "movement_params": {
+      "jump_height": 3,
+      "jump_distance": 4,
+      "dash_distance": 0,
+      "max_run": 205,
+      "coyote": 0.1,
+      "buffer": 0.1,
+      "gravity": 900,
+      "max_fall": 20,
+      "wall_jump": 0,
+      "attach": {
+        "key": "Space",
+        "v_max_cells_per_s": 28,
+        "v_min_ratio": 0.4,
+        "charge_full_s": 0.8,
+        "charge_min_s": 0.15,
+        "gravity_cells_per_s2": 28.125,
+        "attach_range_cells": 0.25,
+        "air_control_during_launch": false,
+        "design_limits": {
+          "max_rise_cells": 11,
+          "max_span_cells_drop3": 10,
+          "max_span_cells_drop5": 12
+        }
+      }
+    }
+  },
+  "graph": {
+    "rooms": [
+      {
+        "id": "c2_spawn",
+        "type": "corridor",
+        "start": true,
+        "threat": 0.1,
+        "purpose": "launch_over_contaminated"
+      },
+      {
+        "id": "c2_floor",
+        "type": "corridor",
+        "threat": 0.0,
+        "purpose": "recovery_pad"
+      },
+      {
+        "id": "c2_pr",
+        "type": "arena",
+        "threat": 0.3,
+        "purpose": "read_permission"
+      },
+      {
+        "id": "c2_pw",
+        "type": "arena",
+        "threat": 0.6,
+        "purpose": "write_permission_beam_timing"
+      },
+      {
+        "id": "c2_px",
+        "type": "arena",
+        "threat": 0.75,
+        "purpose": "execute_permission_virus"
+      }
+    ],
+    "edges": [
+      {
+        "from": "c2_spawn",
+        "to": "c2_floor",
+        "kind": "corridor"
+      },
+      {
+        "from": "c2_floor",
+        "to": "c2_spawn",
+        "kind": "corridor"
+      },
+      {
+        "from": "c2_spawn",
+        "to": "c2_pr",
+        "kind": "corridor"
+      },
+      {
+        "from": "c2_pr",
+        "to": "c2_pw",
+        "kind": "corridor",
+        "opens_on": "read_permission"
+      },
+      {
+        "from": "c2_pw",
+        "to": "c2_px",
+        "kind": "corridor",
+        "opens_on": "write_permission"
+      }
+    ]
+  },
+  "checkpoints": [
+    {
+      "id": "c2-entry",
+      "pos": [
+        2,
+        25
+      ]
+    }
+  ],
+  "hazards": [
+    {
+      "id": "c2-scan-beam",
+      "pos": [
+        12,
+        14
+      ],
+      "telegraph_ms": 650,
+      "static": false
+    },
+    {
+      "id": "c2-virus",
+      "pos": [
+        24,
+        11
+      ],
+      "telegraph_ms": 700,
+      "static": false
+    },
+    {
+      "id": "c2-contaminated",
+      "pos": [
+        16,
+        26
+      ],
+      "telegraph_ms": 800,
+      "static": false
+    }
+  ],
+  "markers": {
+    "PRIMARY": [
+      [
+        2,
+        25
+      ],
+      [
+        7,
+        22
+      ],
+      [
+        20,
+        26
+      ],
+      [
+        28,
+        26
+      ],
+      [
+        22,
+        26
+      ],
+      [
+        13,
+        18
+      ],
+      [
+        4,
+        18
+      ],
+      [
+        8,
+        18
+      ],
+      [
+        16,
+        11
+      ],
+      [
+        18,
+        11
+      ]
+    ],
+    "SIDE": [
+      [
+        6,
+        25
+      ],
+      [
+        26,
+        9
+      ]
+    ],
+    "GATE": [
+      [
+        18,
+        11
+      ]
+    ],
+    "LANDMARK": [
+      [
+        16,
+        11
+      ]
+    ],
+    "BREADCRUMB": [
+      [
+        6,
+        25
+      ],
+      [
+        7,
+        22
+      ],
+      [
+        20,
+        26
+      ],
+      [
+        13,
+        18
+      ]
+    ],
+    "CONTRAST_NODE": [
+      [
+        28,
+        26
+      ],
+      [
+        4,
+        18
+      ],
+      [
+        16,
+        11
+      ]
+    ],
+    "SAFEPOINT": [
+      [
+        2,
+        25
+      ],
+      [
+        20,
+        26
+      ],
+      [
+        13,
+        18
+      ],
+      [
+        16,
+        11
+      ]
+    ],
+    "VIEW_GOAL": [
+      [
+        16,
+        11
+      ]
+    ]
+  },
+  "beat": [
+    {
+      "id": "c2-b01",
+      "type": "checkpoint",
+      "t_start": 0,
+      "t_end": 4,
+      "intensity": 0.05,
+      "new_mechanic": false,
+      "reward": false,
+      "pos": [
+        2,
+        25
+      ]
+    },
+    {
+      "id": "c2-b02",
+      "type": "teach",
+      "t_start": 4,
+      "t_end": 14,
+      "intensity": 0.2,
+      "new_mechanic": false,
+      "reward": false
+    },
+    {
+      "id": "c2-b03",
+      "type": "combo",
+      "t_start": 14,
+      "t_end": 24,
+      "intensity": 0.35,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c2-b04",
+      "type": "peak",
+      "t_start": 24,
+      "t_end": 38,
+      "intensity": 0.6,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c2-b05",
+      "type": "respite",
+      "t_start": 38,
+      "t_end": 44,
+      "intensity": 0.1,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c2-b06",
+      "type": "peak",
+      "t_start": 44,
+      "t_end": 58,
+      "intensity": 0.75,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c2-b07",
+      "type": "respite",
+      "t_start": 58,
+      "t_end": 64,
+      "intensity": 0.1,
+      "new_mechanic": false,
+      "reward": true
+    },
+    {
+      "id": "c2-b08",
+      "type": "reward",
+      "t_start": 64,
+      "t_end": 70,
+      "intensity": 0.05,
+      "new_mechanic": false,
+      "reward": true,
+      "pos": [
+        18,
+        11
+      ]
+    }
+  ],
+  "mechanics": {
+    "new_ability": null,
+    "tutorial": false,
+    "ability_progression": [],
+    "teach_mechanics": [
+      "launch_side_precision",
+      "hang_and_wait",
+      "relay_under_hazard"
+    ],
+    "interaction_tiles": {
+      "T": "受污染平台；不可吸附，站立 3s 预警后消失，2s 后恢复",
+      "B": "权限开关；R 读 / W 写 / X 执行，触碰即触发并点亮下一组磁吸平台",
+      "Q": "关闭按钮；三个权限恢复后出现，E 关闭用户文件夹回到桌面",
+      "E": "病毒；沿平台巡逻，触碰即死",
+      "C": "日志碎片；可选收集，计入调试画廊"
+    },
+    "magnets": {
+      "M0": [
+        [
+          3,
+          33
+        ],
+        [
+          4,
+          33
+        ],
+        [
+          5,
+          33
+        ]
+      ],
+      "M1": [
+        [
+          6,
+          21
+        ],
+        [
+          6,
+          22
+        ]
+      ],
+      "M2": [
+        [
+          22,
+          27
+        ]
+      ],
+      "M3": [
+        [
+          23,
+          13
+        ],
+        [
+          23,
+          14
+        ],
+        [
+          23,
+          15
+        ],
+        [
+          23,
+          16
+        ]
+      ],
+      "M4": [
+        [
+          8,
+          19
+        ]
+      ],
+      "M5": [
+        [
+          7,
+          4
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          7,
+          9
+        ]
+      ]
+    },
+    "initially_powered": [
+      "M0",
+      "M1"
+    ],
+    "state_gates": [
+      {
+        "id": "read_permission",
+        "source": [
+          28,
+          26
+        ],
+        "powers": [
+          "M2",
+          "M3"
+        ]
+      },
+      {
+        "id": "write_permission",
+        "source": [
+          4,
+          18
+        ],
+        "powers": [
+          "M4",
+          "M5"
+        ]
+      },
+      {
+        "id": "execute_permission",
+        "source": [
+          16,
+          11
+        ],
+        "powers": [],
+        "reveals": [
+          "Q"
+        ]
+      }
+    ],
+    "hazards_detail": {
+      "c2-scan-beam": {
+        "kind": "horizontal_beam",
+        "span_x": [
+          10,
+          14
+        ],
+        "sweep_y": [
+          12,
+          17
+        ],
+        "period_s": 5.0,
+        "occluded_by": [
+          "X",
+          "M"
+        ],
+        "note": "水平光束横跨 x=10..14，在 y=12..17 之间来回扫；只覆盖第二步的平弹航线，需等光束扫到上方再弹。第三步的上弹航线（x=8）在光束范围外"
+      },
+      "c2-virus": {
+        "kind": "patrol",
+        "span_x": [
+          20,
+          28
+        ],
+        "row": 11,
+        "speed_cells_per_s": 2.0
+      },
+      "c2-contaminated": {
+        "kind": "contaminated_platform",
+        "tiles": [
+          [
+            14,
+            27
+          ],
+          [
+            15,
+            27
+          ],
+          [
+            16,
+            27
+          ],
+          [
+            17,
+            27
+          ]
+        ],
+        "cycle_s": [
+          2.0,
+          1.0,
+          2.0
+        ],
+        "note": "2s 正常 / 1s 预警 / 2s 污染致死"
+      }
+    },
+    "attach_links": [
+      {
+        "id": "c2-side-1",
+        "magnet": "M1",
+        "attach_cell": [
+          7,
+          22
+        ],
+        "dir": [
+          1,
+          0
+        ],
+        "charge": [
+          0.8,
+          1.0
+        ],
+        "expect_land_rows": [
+          26
+        ],
+        "note": "从 M1 右侧面平弹，落差 4 格；蓄力 >=80% 落在 PR"
+      },
+      {
+        "id": "c2-side-1-trap",
+        "magnet": "M1",
+        "attach_cell": [
+          7,
+          22
+        ],
+        "dir": [
+          1,
+          0
+        ],
+        "charge": [
+          0.2,
+          0.5
+        ],
+        "expect_land_rows": [
+          26
+        ],
+        "note": "蓄力不足（20%-50%）落在受污染平台 T1 上，3s 内必须跳走"
+      },
+      {
+        "id": "c2-recover",
+        "magnet": "M0",
+        "attach_cell": [
+          4,
+          32
+        ],
+        "dir": [
+          0,
+          -1
+        ],
+        "charge": [
+          0.7,
+          1.0
+        ],
+        "expect_land_rows": [
+          25
+        ],
+        "note": "掉到地面后从 M0 上弹 7 格回到出生平台"
+      },
+      {
+        "id": "c2-relay-up",
+        "magnet": "M2",
+        "attach_cell": [
+          22,
+          26
+        ],
+        "dir": [
+          0,
+          -1
+        ],
+        "charge": [
+          0.8,
+          1.0
+        ],
+        "expect_attach": [
+          "M3"
+        ],
+        "note": "从 M2 上弹，空中吸附 M3 左侧面（悬停等扫描光束）"
+      },
+      {
+        "id": "c2-relay-side",
+        "magnet": "M3",
+        "attach_cell": [
+          22,
+          15
+        ],
+        "dir": [
+          -1,
+          0
+        ],
+        "charge": [
+          0.5,
+          1.0
+        ],
+        "expect_land_rows": [
+          18
+        ],
+        "note": "从 M3 左侧面平弹穿过光束带，落在 PW 上"
+      },
+      {
+        "id": "c2-relay2-up",
+        "magnet": "M4",
+        "attach_cell": [
+          8,
+          18
+        ],
+        "dir": [
+          0,
+          -1
+        ],
+        "charge": [
+          0.8,
+          1.0
+        ],
+        "expect_attach": [
+          "M5"
+        ],
+        "note": "从 M4 上弹，空中吸附 M5 右侧面"
+      },
+      {
+        "id": "c2-relay2-side",
+        "magnet": "M5",
+        "attach_cell": [
+          8,
+          8
+        ],
+        "dir": [
+          1,
+          0
+        ],
+        "charge": [
+          0.5,
+          1.0
+        ],
+        "expect_land_rows": [
+          11
+        ],
+        "note": "从 M5 右侧面平弹，避开病毒落在 PX 上"
+      }
+    ]
+  },
+  "grid": [
+    "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "X......M.........................X",
+    "X......M.........................X",
+    "X......M.........................X",
+    "X......M.........................X",
+    "X......M.........................X",
+    "X......M..................C......X",
+    "X................................X",
+    "X...............B.Q.....E........X",
+    "X..............PPPPPPPPPPPPPPPP..X",
+    "X......................M.........X",
+    "X......................M.........X",
+    "X......................M.........X",
+    "X......................M.........X",
+    "X................................X",
+    "X...B............................X",
+    "X..PPPPPMPPPPPPPP................X",
+    "X................................X",
+    "X.....M..........................X",
+    "X.....M..........................X",
+    "X................................X",
+    "X................................X",
+    "X.....C..........................X",
+    "XPPPPPPPP...................B....X",
+    "X.............TTTTPPPPMPPPPPPPP..X",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "X................................X",
+    "XXXMMMXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+  ]
+}

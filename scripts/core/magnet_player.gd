@@ -1,0 +1,474 @@
+class_name MagnetPlayer
+extends CharacterBody2D
+
+signal died
+signal magnet_status_changed(status_text: String)
+
+enum MoveState { FREE, ATTACHED, LAUNCHING }
+
+var cell_size: float = 960.0 / 34.0
+var run_speed: float = 185.0
+var jump_velocity: float = -385.0
+var gravity: float = 794.1
+var max_fall: float = 565.0
+var v_max: float = 790.6
+var v_min: float = 316.2
+var charge_min_s: float = 0.15
+var charge_full_s: float = 0.80
+var attach_range: float = 9.0
+var half_ext: float = 12.0
+
+var state: int = MoveState.FREE
+var is_dead: bool = false
+var _frozen: bool = false
+var _coyote_timer: float = 0.0
+var _jump_buffer_timer: float = 0.0
+var _was_on_floor: bool = false
+var _facing: int = 1
+
+# Magnet attach & launch state
+var _magnets: Array[Dictionary] = []  # {id, rect, powered}
+var _one_way_rects: Array[Rect2] = []
+var _solid_rects: Array[Rect2] = []
+var _attached_magnet_id: String = ""
+var _attach_normal: Vector2 = Vector2.UP
+var _charge_time: float = 0.0
+var _ignore_magnet_id: String = ""
+var _ignore_timer: float = 0.0
+var _last_status: String = ""
+
+var _nearby_interactables: Array[Node] = []
+
+var visual_pivot: Node2D
+var sprite: AnimatedSprite2D
+var prompt_badge: PanelContainer
+var dust_particles: CPUParticles2D
+var overlay_drawer: Node2D
+
+
+func configure_grid(c_size: float) -> void:
+	cell_size = c_size
+	run_speed = 205.0 * (cell_size / 32.0)
+	gravity = 28.125 * cell_size
+	max_fall = 20.0 * cell_size
+	v_max = 28.0 * cell_size
+	v_min = 0.4 * v_max
+	# Exact 3.2-cell jump height so jumping onto M2 (3 cells above P1) & M1 (3 cells above PS) is crisp
+	jump_velocity = -sqrt(2.0 * gravity * 3.25 * cell_size)
+	attach_range = maxf(11.5, 0.42 * cell_size)
+	half_ext = cell_size * 0.42
+
+
+func set_level_geometry(magnets: Array[Dictionary], one_ways: Array[Rect2], solids: Array[Rect2]) -> void:
+	_magnets = magnets
+	_one_way_rects = one_ways
+	_solid_rects = solids
+
+
+func _ready() -> void:
+	up_direction = Vector2.UP
+	platform_floor_layers = 0
+	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
+	_build_visuals()
+	_build_collider_and_interact()
+	_emit_status("待机")
+
+
+func _build_visuals() -> void:
+	visual_pivot = Node2D.new()
+	visual_pivot.position = Vector2(0, half_ext)
+	add_child(visual_pivot)
+
+	sprite = AnimatedSprite2D.new()
+	var frames := SpriteFrames.new()
+	_load_anim(frames, "idle", "res://assets/player/idle", 4.0, true)
+	_load_anim(frames, "walk", "res://assets/player/walk", 11.0, true)
+	_load_anim(frames, "jump", "res://assets/player/jump", 8.0, false)
+	sprite.sprite_frames = frames
+	var sp_scale := (cell_size * 1.15) / 256.0
+	sprite.scale = Vector2(sp_scale, sp_scale)
+	sprite.position = Vector2(0, -half_ext)
+	sprite.play("idle")
+	visual_pivot.add_child(sprite)
+
+	dust_particles = CPUParticles2D.new()
+	dust_particles.position = Vector2(0, half_ext)
+	dust_particles.emitting = false
+	dust_particles.one_shot = true
+	dust_particles.explosiveness = 0.9
+	dust_particles.amount = 10
+	dust_particles.lifetime = 0.26
+	dust_particles.spread = 80.0
+	dust_particles.direction = Vector2(0, -1)
+	dust_particles.initial_velocity_min = 40.0
+	dust_particles.initial_velocity_max = 110.0
+	dust_particles.scale_amount_min = 3.0
+	dust_particles.scale_amount_max = 5.0
+	dust_particles.color = Color(0.25, 0.95, 1.0, 0.9)
+	add_child(dust_particles)
+
+	prompt_badge = PanelContainer.new()
+	prompt_badge.position = Vector2(-22, -half_ext - 34)
+	prompt_badge.size = Vector2(44, 24)
+	prompt_badge.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.08, 0.52, 0.95)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.border_color = Color(0.35, 1.0, 0.65, 1.0)
+	prompt_badge.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.text = " [E] "
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", Color(0.35, 1.0, 0.65))
+	prompt_badge.add_child(lbl)
+	add_child(prompt_badge)
+
+	# Local drawer for charge bar + real-time ballistic prediction arc!
+	overlay_drawer = Node2D.new()
+	overlay_drawer.z_index = 25
+	overlay_drawer.draw.connect(_draw_magnet_overlay)
+	add_child(overlay_drawer)
+
+
+func _build_collider_and_interact() -> void:
+	var col := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(half_ext * 2.0, half_ext * 2.0)
+	col.shape = rect
+	add_child(col)
+
+	var zone := Area2D.new()
+	var zsh := CollisionShape2D.new()
+	var zrc := RectangleShape2D.new()
+	zrc.size = Vector2(cell_size * 1.35, cell_size * 1.35)
+	zsh.shape = zrc
+	zone.add_child(zsh)
+	zone.area_entered.connect(func(area: Area2D) -> void:
+		if area.is_in_group("interactable") and not _nearby_interactables.has(area):
+			_nearby_interactables.append(area)
+	)
+	zone.area_exited.connect(func(area: Area2D) -> void:
+		_nearby_interactables.erase(area)
+	)
+	add_child(zone)
+
+
+func _load_anim(frames: SpriteFrames, anim_name: String, dir_path: String, fps: float, loop: bool) -> void:
+	if not frames.has_animation(anim_name):
+		frames.add_animation(anim_name)
+	frames.set_animation_speed(anim_name, fps)
+	frames.set_animation_loop(anim_name, loop)
+	var idx := 0
+	while idx < 32:
+		var p := "%s/frame_%02d.png" % [dir_path, idx]
+		if ResourceLoader.exists(p):
+			var tex: Texture2D = load(p)
+			if tex:
+				frames.add_frame(anim_name, tex)
+		else:
+			break
+		idx += 1
+
+
+func set_physics_frozen(frozen: bool) -> void:
+	_frozen = frozen
+	if frozen:
+		velocity = Vector2.ZERO
+
+
+func die() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	_frozen = true
+	visible = false
+	AudioManager.play_sfx("death")
+	GameState.request_glitch(0.9, 0.38)
+	died.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _frozen or is_dead:
+		return
+	if event.is_action_pressed("jump") and state == MoveState.FREE:
+		_jump_buffer_timer = 0.10
+	elif event.is_action_pressed("interact"):
+		var target := _get_nearest_interactable()
+		if target and target.has_method("interact"):
+			get_viewport().set_input_as_handled()
+			target.interact(self)
+
+
+func _physics_process(delta: float) -> void:
+	if _frozen or is_dead:
+		overlay_drawer.queue_redraw()
+		return
+
+	if _ignore_timer > 0.0:
+		_ignore_timer = maxf(0.0, _ignore_timer - delta)
+		if _ignore_timer <= 0.0:
+			_ignore_magnet_id = ""
+
+	var space_held := Input.is_action_pressed("rotate_cw")
+
+	if state == MoveState.ATTACHED:
+		_process_attached(delta, space_held)
+	else:
+		if space_held and _try_attach_magnet():
+			overlay_drawer.queue_redraw()
+			return
+		_process_air_or_ground(delta)
+
+	overlay_drawer.queue_redraw()
+	var inter := _get_nearest_interactable()
+	prompt_badge.visible = (inter != null and state == MoveState.FREE)
+
+
+func _try_attach_magnet() -> bool:
+	var best_mag: Dictionary = {}
+	var best_normal := Vector2.ZERO
+	var best_snap := Vector2.ZERO
+	var best_dist := INF
+
+	for m in _magnets:
+		if not m["powered"]:
+			continue
+		if m["id"] == _ignore_magnet_id and _ignore_timer > 0.0:
+			continue
+		var r: Rect2 = m["rect"]
+
+		# Top face (normal UP)
+		if position.x >= r.position.x - 4.0 and position.x <= r.end.x + 4.0:
+			var d_top := absf((position.y + half_ext) - r.position.y)
+			if d_top <= attach_range and d_top < best_dist:
+				best_dist = d_top
+				best_mag = m
+				best_normal = Vector2.UP
+				best_snap = Vector2(clampf(position.x, r.position.x + 4.0, r.end.x - 4.0), r.position.y - half_ext)
+
+		# Right face (normal RIGHT)
+		if position.y >= r.position.y - 6.0 and position.y <= r.end.y + 6.0:
+			var d_right := absf((position.x - half_ext) - r.end.x)
+			if d_right <= attach_range and d_right < best_dist:
+				best_dist = d_right
+				best_mag = m
+				best_normal = Vector2.RIGHT
+				best_snap = Vector2(r.end.x + half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
+
+		# Left face (normal LEFT)
+		if position.y >= r.position.y - 6.0 and position.y <= r.end.y + 6.0:
+			var d_left := absf((position.x + half_ext) - r.position.x)
+			if d_left <= attach_range and d_left < best_dist:
+				best_dist = d_left
+				best_mag = m
+				best_normal = Vector2.LEFT
+				best_snap = Vector2(r.position.x - half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
+
+	if best_mag.is_empty():
+		return false
+
+	state = MoveState.ATTACHED
+	_attached_magnet_id = best_mag["id"]
+	_attach_normal = best_normal
+	_charge_time = 0.0
+	position = best_snap
+	velocity = Vector2.ZERO
+	sprite.modulate = Color(0.55, 1.35, 1.45, 1.0)
+	if best_normal.x != 0:
+		sprite.flip_h = best_normal.x > 0
+	AudioManager.play_sfx("ui_click", 0.08)
+	_emit_status("吸附中 (按住蓄力)")
+	return true
+
+
+func _process_attached(delta: float, space_held: bool) -> void:
+	velocity = Vector2.ZERO
+	if space_held:
+		_charge_time = minf(_charge_time + delta, charge_full_s)
+		if _charge_time >= charge_min_s:
+			var pct := int(round(_get_charge_ratio() * 100.0))
+			_emit_status("蓄力 %d%%" % pct)
+		else:
+			_emit_status("吸附中 (悬停)")
+	else:
+		sprite.modulate = Color.WHITE
+		_ignore_magnet_id = _attached_magnet_id
+		_ignore_timer = 0.16
+		_attached_magnet_id = ""
+		if _charge_time < charge_min_s:
+			# Cancel / detach cleanly without launch
+			state = MoveState.FREE
+			_emit_status("待机")
+		else:
+			# Launch strictly along surface normal!
+			var spd := lerpf(v_min, v_max, _get_charge_ratio())
+			velocity = _attach_normal * spd
+			state = MoveState.LAUNCHING
+			_emit_dust()
+			AudioManager.play_sfx("rotate", 0.05)
+			_emit_status("弹射中")
+		_charge_time = 0.0
+
+
+func _process_air_or_ground(delta: float) -> void:
+	var on_floor := is_on_floor()
+	if on_floor:
+		if state == MoveState.LAUNCHING and velocity.y >= 0.0:
+			state = MoveState.FREE
+			_emit_status("待机")
+		if not _was_on_floor:
+			_emit_dust()
+		_coyote_timer = 0.10
+	else:
+		_coyote_timer = maxf(0.0, _coyote_timer - delta)
+		velocity.y = minf(velocity.y + gravity * delta, max_fall)
+	_was_on_floor = on_floor
+
+	if _jump_buffer_timer > 0.0:
+		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
+
+	if state == MoveState.FREE:
+		var dir := Input.get_axis("move_left", "move_right")
+		velocity.x = lerpf(velocity.x, dir * run_speed, 0.35 if on_floor else 0.22)
+		if absf(dir) > 0.1:
+			_facing = 1 if dir > 0 else -1
+			sprite.flip_h = _facing > 0
+
+		if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+			velocity.y = jump_velocity
+			_coyote_timer = 0.0
+			_jump_buffer_timer = 0.0
+			_emit_dust()
+			AudioManager.play_sfx("jump")
+		_emit_status("待机")
+	else:
+		# Launching flight: no horizontal air control!
+		if is_on_wall():
+			# Bounced into solid border -> return to FREE so player doesn't get stuck
+			state = MoveState.FREE
+			_emit_status("待机")
+
+	move_and_slide()
+	_update_animation()
+
+
+func _get_charge_ratio() -> float:
+	if _charge_time < charge_min_s:
+		return 0.0
+	return clampf((_charge_time - charge_min_s) / maxf(charge_full_s - charge_min_s, 0.01), 0.0, 1.0)
+
+
+func _draw_magnet_overlay() -> void:
+	if state != MoveState.ATTACHED:
+		return
+
+	var ratio := _get_charge_ratio()
+	var charging := _charge_time >= charge_min_s
+
+	# 1. Charge Bar right above player
+	var bar_w := 56.0
+	var bar_h := 9.0
+	var bar_pos := Vector2(-bar_w * 0.5, -half_ext - 22.0)
+	overlay_drawer.draw_rect(Rect2(bar_pos - Vector2(2, 2), Vector2(bar_w + 4, bar_h + 4)), Color(0.04, 0.08, 0.14, 0.92))
+	if charging:
+		var fill_col := Color(0.2, 0.95, 1.0) if ratio < 0.8 else Color(0.3, 1.0, 0.55)
+		overlay_drawer.draw_rect(Rect2(bar_pos, Vector2(bar_w * ratio, bar_h)), fill_col)
+	else:
+		# Subtle blue hover indicator
+		overlay_drawer.draw_rect(Rect2(bar_pos, Vector2(bar_w * (_charge_time / charge_min_s) * 0.25, bar_h)), Color(0.45, 0.65, 0.9, 0.6))
+
+	# 2. Real-time Ballistic Prediction Dotted Arc (shows cyan attach dot if hitting another powered magnet!)
+	if not charging:
+		return
+	var sim_pos := position
+	var sim_vel := _attach_normal * lerpf(v_min, v_max, ratio)
+	var dt := 0.024
+	for step in range(56):
+		var prev_pos := sim_pos
+		sim_vel.y = minf(sim_vel.y + gravity * dt, max_fall)
+		sim_pos += sim_vel * dt
+
+		# Check if arc reaches another powered magnet (draw bright cyan attach dot!)
+		var caught_mag := false
+		for m in _magnets:
+			if not m["powered"] or m["id"] == _attached_magnet_id:
+				continue
+			var r: Rect2 = m["rect"].grow(half_ext + attach_range * 0.7)
+			if r.has_point(sim_pos):
+				overlay_drawer.draw_circle(sim_pos - position, 7.5, Color(0.15, 1.0, 1.0, 0.95))
+				overlay_drawer.draw_arc(sim_pos - position, 11.0, 0, TAU, 16, Color.WHITE, 2.0)
+				caught_mag = true
+				break
+		if caught_mag:
+			break
+
+		# Check if arc lands on a one-way platform (only when descending)
+		if sim_vel.y > 0.0:
+			var landed := false
+			for ow in _one_way_rects:
+				if sim_pos.x >= ow.position.x and sim_pos.x <= ow.end.x:
+					if (prev_pos.y + half_ext) <= ow.position.y + 4.0 and (sim_pos.y + half_ext) >= ow.position.y:
+						var land_pt := Vector2(sim_pos.x, ow.position.y - half_ext)
+						overlay_drawer.draw_circle(land_pt - position, 5.5, Color(0.35, 1.0, 0.6, 0.9))
+						landed = true
+						break
+			if landed:
+				break
+
+		# Stop on outer solid walls
+		var hit_wall := false
+		for sr in _solid_rects:
+			if sr.grow(half_ext * 0.5).has_point(sim_pos):
+				hit_wall = true
+				break
+		if hit_wall:
+			break
+
+		if step % 2 == 0:
+			var alpha := lerpf(0.92, 0.25, float(step) / 56.0)
+			overlay_drawer.draw_circle(sim_pos - position, 3.2, Color(0.45, 0.96, 1.0, alpha))
+
+
+func _emit_dust() -> void:
+	dust_particles.restart()
+	dust_particles.emitting = true
+
+
+func _emit_status(txt: String) -> void:
+	if txt != _last_status:
+		_last_status = txt
+		magnet_status_changed.emit(txt)
+
+
+func _update_animation() -> void:
+	if state == MoveState.ATTACHED:
+		if sprite.animation != "idle":
+			sprite.play("idle")
+	elif not is_on_floor():
+		if sprite.animation != "jump":
+			sprite.play("jump")
+	elif absf(velocity.x) > 15.0:
+		if sprite.animation != "walk":
+			sprite.play("walk")
+	else:
+		if sprite.animation != "idle":
+			sprite.play("idle")
+
+
+func _get_nearest_interactable() -> Node:
+	var best: Node = null
+	var best_dist := INF
+	for item in _nearby_interactables:
+		if not is_instance_valid(item):
+			continue
+		if item.has_method("can_interact") and not item.can_interact():
+			continue
+		var d := global_position.distance_squared_to((item as Node2D).global_position)
+		if d < best_dist:
+			best_dist = d
+			best = item
+	return best
