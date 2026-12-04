@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal died
 signal magnet_status_changed(status_text: String)
+signal first_launch_started
 
 enum MoveState { FREE, ATTACHED, LAUNCHING }
 
@@ -15,7 +16,7 @@ var v_max: float = 790.6
 var v_min: float = 316.2
 var charge_min_s: float = 0.15
 var charge_full_s: float = 0.80
-var attach_range: float = 9.0
+var attach_range: float = 12.0
 var half_ext: float = 12.0
 
 var state: int = MoveState.FREE
@@ -25,16 +26,22 @@ var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _was_on_floor: bool = false
 var _facing: int = 1
+var _has_launched_once: bool = false
 
-# Magnet attach & launch state
-var _magnets: Array[Dictionary] = []  # {id, rect, powered}
+# Level geometry registries
+var _magnets: Array[Dictionary] = []  # {id, rect, powered, delta_pos, overload_limit, on_overheat}
+var _repel_pads: Array[Dictionary] = []  # {id, rect, normal, speed_cells, lift_cells, panel}
 var _one_way_rects: Array[Rect2] = []
 var _solid_rects: Array[Rect2] = []
-var _attached_magnet_id: String = ""
+
+# Magnet attach & launch state
+var _attached_magnet: Dictionary = {}
 var _attach_normal: Vector2 = Vector2.UP
 var _charge_time: float = 0.0
+var _overload_timer: float = 0.0
 var _ignore_magnet_id: String = ""
 var _ignore_timer: float = 0.0
+var _repel_cooldown: Dictionary = {}  # pad_id -> remaining seconds
 var _last_status: String = ""
 
 var _nearby_interactables: Array[Node] = []
@@ -53,16 +60,16 @@ func configure_grid(c_size: float) -> void:
 	max_fall = 20.0 * cell_size
 	v_max = 28.0 * cell_size
 	v_min = 0.4 * v_max
-	# Exact 3.2-cell jump height so jumping onto M2 (3 cells above P1) & M1 (3 cells above PS) is crisp
 	jump_velocity = -sqrt(2.0 * gravity * 3.25 * cell_size)
 	attach_range = maxf(11.5, 0.42 * cell_size)
 	half_ext = cell_size * 0.42
 
 
-func set_level_geometry(magnets: Array[Dictionary], one_ways: Array[Rect2], solids: Array[Rect2]) -> void:
+func set_level_geometry(magnets: Array[Dictionary], one_ways: Array[Rect2], solids: Array[Rect2], repels: Array[Dictionary] = []) -> void:
 	_magnets = magnets
 	_one_way_rects = one_ways
 	_solid_rects = solids
+	_repel_pads = repels
 
 
 func _ready() -> void:
@@ -127,7 +134,6 @@ func _build_visuals() -> void:
 	prompt_badge.add_child(lbl)
 	add_child(prompt_badge)
 
-	# Local drawer for charge bar + real-time ballistic prediction arc!
 	overlay_drawer = Node2D.new()
 	overlay_drawer.z_index = 25
 	overlay_drawer.draw.connect(_draw_magnet_overlay)
@@ -213,6 +219,9 @@ func _physics_process(delta: float) -> void:
 		if _ignore_timer <= 0.0:
 			_ignore_magnet_id = ""
 
+	for pid in _repel_cooldown.keys():
+		_repel_cooldown[pid] = maxf(0.0, float(_repel_cooldown[pid]) - delta)
+
 	var space_held := Input.is_action_pressed("rotate_cw")
 
 	if state == MoveState.ATTACHED:
@@ -222,6 +231,7 @@ func _physics_process(delta: float) -> void:
 			overlay_drawer.queue_redraw()
 			return
 		_process_air_or_ground(delta)
+		_check_repel_pads()
 
 	overlay_drawer.queue_redraw()
 	var inter := _get_nearest_interactable()
@@ -272,46 +282,103 @@ func _try_attach_magnet() -> bool:
 		return false
 
 	state = MoveState.ATTACHED
-	_attached_magnet_id = best_mag["id"]
+	_attached_magnet = best_mag
 	_attach_normal = best_normal
 	_charge_time = 0.0
+	_overload_timer = 0.0
 	position = best_snap
 	velocity = Vector2.ZERO
-	sprite.modulate = Color(0.55, 1.35, 1.45, 1.0)
+	var is_over := float(best_mag.get("overload_limit", 0.0)) > 0.0
+	sprite.modulate = Color(1.45, 0.85, 0.45, 1.0) if is_over else Color(0.55, 1.35, 1.45, 1.0)
 	if best_normal.x != 0:
 		sprite.flip_h = best_normal.x > 0
 	AudioManager.play_sfx("ui_click", 0.08)
-	_emit_status("吸附中 (按住蓄力)")
+	_emit_status("过载吸附中!" if is_over else "吸附中 (按住蓄力)")
 	return true
 
 
 func _process_attached(delta: float, space_held: bool) -> void:
 	velocity = Vector2.ZERO
+	# Follow moving magnet rail displacement seamlessly!
+	if _attached_magnet.has("delta_pos"):
+		position += _attached_magnet["delta_pos"]
+
+	var over_limit := float(_attached_magnet.get("overload_limit", 0.0))
+	if over_limit > 0.0:
+		_overload_timer += delta
+		if _overload_timer >= over_limit:
+			# Overheated! Auto-detach and trigger cooldown callback
+			var cb: Callable = _attached_magnet.get("on_overheat", Callable())
+			var mid: String = _attached_magnet.get("id", "")
+			sprite.modulate = Color.WHITE
+			_ignore_magnet_id = mid
+			_ignore_timer = 0.25
+			_attached_magnet = {}
+			_charge_time = 0.0
+			state = MoveState.FREE
+			AudioManager.play_sfx("death", 0.25)
+			_emit_status("过载断电!")
+			if cb.is_valid():
+				cb.call()
+			return
+
 	if space_held:
 		_charge_time = minf(_charge_time + delta, charge_full_s)
 		if _charge_time >= charge_min_s:
 			var pct := int(round(_get_charge_ratio() * 100.0))
-			_emit_status("蓄力 %d%%" % pct)
+			if over_limit > 0.0:
+				_emit_status("蓄力 %d%% (过载 %.1fs)" % [pct, maxf(0.0, over_limit - _overload_timer)])
+			else:
+				_emit_status("蓄力 %d%%" % pct)
 		else:
 			_emit_status("吸附中 (悬停)")
 	else:
 		sprite.modulate = Color.WHITE
-		_ignore_magnet_id = _attached_magnet_id
+		_ignore_magnet_id = _attached_magnet.get("id", "")
 		_ignore_timer = 0.16
-		_attached_magnet_id = ""
+		_attached_magnet = {}
 		if _charge_time < charge_min_s:
-			# Cancel / detach cleanly without launch
 			state = MoveState.FREE
 			_emit_status("待机")
 		else:
-			# Launch strictly along surface normal!
 			var spd := lerpf(v_min, v_max, _get_charge_ratio())
 			velocity = _attach_normal * spd
 			state = MoveState.LAUNCHING
+			if not _has_launched_once:
+				_has_launched_once = true
+				first_launch_started.emit()
 			_emit_dust()
 			AudioManager.play_sfx("rotate", 0.05)
 			_emit_status("弹射中")
 		_charge_time = 0.0
+
+
+func _check_repel_pads() -> void:
+	var p_rect := Rect2(position - Vector2(half_ext, half_ext), Vector2(half_ext * 2.0, half_ext * 2.0))
+	for pad in _repel_pads:
+		var pid: String = pad["id"]
+		if float(_repel_cooldown.get(pid, 0.0)) > 0.0:
+			continue
+		var r: Rect2 = pad["rect"]
+		if p_rect.intersects(r.grow(4.0)):
+			_repel_cooldown[pid] = 0.22
+			var n: Vector2 = pad["normal"]
+			var spd: float = float(pad["speed_cells"]) * cell_size
+			var lift: float = float(pad.get("lift_cells", 0.0)) * cell_size
+			velocity = n * spd + Vector2(0.0, -lift)
+			state = MoveState.LAUNCHING
+			if n.x != 0:
+				sprite.flip_h = n.x > 0
+			_emit_dust()
+			AudioManager.play_sfx("pickup", 0.15)
+			GameState.request_glitch(0.28, 0.14)
+			var panel: Panel = pad.get("panel")
+			if is_instance_valid(panel):
+				panel.modulate = Color(2.0, 1.4, 2.0, 1.0)
+				var tw := panel.create_tween()
+				tw.tween_property(panel, "modulate", Color.WHITE, 0.22)
+			_emit_status("瞬弹折射!")
+			return
 
 
 func _process_air_or_ground(delta: float) -> void:
@@ -346,9 +413,7 @@ func _process_air_or_ground(delta: float) -> void:
 			AudioManager.play_sfx("jump")
 		_emit_status("待机")
 	else:
-		# Launching flight: no horizontal air control!
 		if is_on_wall():
-			# Bounced into solid border -> return to FREE so player doesn't get stuck
 			state = MoveState.FREE
 			_emit_status("待机")
 
@@ -368,6 +433,7 @@ func _draw_magnet_overlay() -> void:
 
 	var ratio := _get_charge_ratio()
 	var charging := _charge_time >= charge_min_s
+	var over_limit := float(_attached_magnet.get("overload_limit", 0.0))
 
 	# 1. Charge Bar right above player
 	var bar_w := 56.0
@@ -378,26 +444,46 @@ func _draw_magnet_overlay() -> void:
 		var fill_col := Color(0.2, 0.95, 1.0) if ratio < 0.8 else Color(0.3, 1.0, 0.55)
 		overlay_drawer.draw_rect(Rect2(bar_pos, Vector2(bar_w * ratio, bar_h)), fill_col)
 	else:
-		# Subtle blue hover indicator
 		overlay_drawer.draw_rect(Rect2(bar_pos, Vector2(bar_w * (_charge_time / charge_min_s) * 0.25, bar_h)), Color(0.45, 0.65, 0.9, 0.6))
 
-	# 2. Real-time Ballistic Prediction Dotted Arc (shows cyan attach dot if hitting another powered magnet!)
+	# Overload countdown bar right below charge bar (orange -> flashing red!)
+	if over_limit > 0.0:
+		var rem := clampf(1.0 - (_overload_timer / over_limit), 0.0, 1.0)
+		var ob_pos := bar_pos + Vector2(0, bar_h + 4.0)
+		overlay_drawer.draw_rect(Rect2(ob_pos - Vector2(1, 1), Vector2(bar_w + 2, 6)), Color(0.12, 0.03, 0.02, 0.9))
+		var ocol := Color(1.0, 0.55, 0.12) if rem > 0.35 else Color(1.0, 0.15, 0.15)
+		overlay_drawer.draw_rect(Rect2(ob_pos, Vector2(bar_w * rem, 4)), ocol)
+
+	# 2. Real-time Ballistic Prediction Arc (supports 2nd-stage Repel Pad pinball bounce preview!)
 	if not charging:
 		return
 	var sim_pos := position
 	var sim_vel := _attach_normal * lerpf(v_min, v_max, ratio)
 	var dt := 0.024
-	for step in range(56):
+	var bounced_once := false
+	var cur_mag_id: String = _attached_magnet.get("id", "")
+	for step in range(64):
 		var prev_pos := sim_pos
 		sim_vel.y = minf(sim_vel.y + gravity * dt, max_fall)
 		sim_pos += sim_vel * dt
 
-		# Check if arc reaches another powered magnet (draw bright cyan attach dot!)
+		# Check Repel Pad bounce!
+		if not bounced_once:
+			for pad in _repel_pads:
+				var r: Rect2 = pad["rect"].grow(half_ext * 0.7)
+				if r.has_point(sim_pos):
+					bounced_once = true
+					var n: Vector2 = pad["normal"]
+					sim_vel = n * (float(pad["speed_cells"]) * cell_size) + Vector2(0.0, -float(pad.get("lift_cells", 0.0)) * cell_size)
+					overlay_drawer.draw_circle(sim_pos - position, 7.0, Color(0.95, 0.25, 1.0, 0.95))
+					break
+
+		# Check catching another powered magnet
 		var caught_mag := false
 		for m in _magnets:
-			if not m["powered"] or m["id"] == _attached_magnet_id:
+			if not m["powered"] or m["id"] == cur_mag_id:
 				continue
-			var r: Rect2 = m["rect"].grow(half_ext + attach_range * 0.7)
+			var r: Rect2 = m["rect"].grow(half_ext + attach_range * 0.65)
 			if r.has_point(sim_pos):
 				overlay_drawer.draw_circle(sim_pos - position, 7.5, Color(0.15, 1.0, 1.0, 0.95))
 				overlay_drawer.draw_arc(sim_pos - position, 11.0, 0, TAU, 16, Color.WHITE, 2.0)
@@ -406,7 +492,6 @@ func _draw_magnet_overlay() -> void:
 		if caught_mag:
 			break
 
-		# Check if arc lands on a one-way platform (only when descending)
 		if sim_vel.y > 0.0:
 			var landed := false
 			for ow in _one_way_rects:
@@ -419,7 +504,6 @@ func _draw_magnet_overlay() -> void:
 			if landed:
 				break
 
-		# Stop on outer solid walls
 		var hit_wall := false
 		for sr in _solid_rects:
 			if sr.grow(half_ext * 0.5).has_point(sim_pos):
@@ -429,8 +513,9 @@ func _draw_magnet_overlay() -> void:
 			break
 
 		if step % 2 == 0:
-			var alpha := lerpf(0.92, 0.25, float(step) / 56.0)
-			overlay_drawer.draw_circle(sim_pos - position, 3.2, Color(0.45, 0.96, 1.0, alpha))
+			var alpha := lerpf(0.92, 0.25, float(step) / 64.0)
+			var dot_col := Color(0.95, 0.45, 1.0, alpha) if bounced_once else Color(0.45, 0.96, 1.0, alpha)
+			overlay_drawer.draw_circle(sim_pos - position, 3.2, dot_col)
 
 
 func _emit_dust() -> void:

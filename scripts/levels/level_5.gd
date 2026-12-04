@@ -9,12 +9,19 @@ const LV5_DIR := "res://assets/levels/lv5_c2/"
 var stage: Node2D
 var shell: StageShell
 var player: MagnetPlayer
-var current_room: String = "c1"  # "c1", "c2", "end"
+var current_room: String = "c1"  # "c1", "c2", "c3", "c4", "end"
 var _victory_layer: CanvasLayer
 
-var _collected_shards: Dictionary = {}  # key -> true (persists across C1/C2)
-var _total_shards: int = 5
+var _collected_shards: Dictionary = {}  # key -> true (persists across C1-C4)
+var _total_shards: int = 8
 var _current_magnet_status: String = "待机"
+
+# Dynamic per-frame actors for C3 (moving magnets) & C4 (rising purge laser)
+var _moving_magnets: Array[Dictionary] = []
+var _purge_active: bool = false
+var _purge_y: float = 0.0
+var _purge_node: Node2D = null
+var _purge_speed: float = 1.20 * CELL
 
 
 func _ready() -> void:
@@ -56,9 +63,38 @@ func _load_json(path: String) -> Dictionary:
 	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 
+func _physics_process(delta: float) -> void:
+	# Update moving magnet rails (C3)
+	for mm in _moving_magnets:
+		if not is_instance_valid(mm["body"]):
+			continue
+		mm["t"] += delta
+		var phase := 0.5 - 0.5 * cos(mm["t"] * TAU / float(mm["period"]))
+		var new_center: Vector2 = mm["p1"].lerp(mm["p2"], phase)
+		var old_center: Vector2 = mm["body"].position
+		var dpos := new_center - old_center
+		mm["body"].position = new_center
+		var sz: Vector2 = mm["entry"]["rect"].size
+		mm["entry"]["rect"] = Rect2(new_center - sz * 0.5, sz)
+		mm["entry"]["delta_pos"] = dpos
+		if is_instance_valid(mm["entry"]["panel"]):
+			mm["entry"]["panel"].position = new_center - sz * 0.5
+
+	# Update C4 rising firewall purge line
+	if _purge_active and is_instance_valid(_purge_node) and is_instance_valid(player) and not player.is_dead:
+		_purge_y -= _purge_speed * delta
+		_purge_node.position.y = _purge_y
+		if player.position.y + player.half_ext >= _purge_y + 4.0:
+			_purge_active = false
+			player.die()
+
+
 func _load_sub_room(room_id: String, show_intro: bool) -> void:
 	current_room = room_id
 	GameState.current_sub_room = "lv5_" + room_id
+	_moving_magnets.clear()
+	_purge_active = false
+	_purge_node = null
 
 	if is_instance_valid(stage):
 		stage.queue_free()
@@ -74,6 +110,10 @@ func _load_sub_room(room_id: String, show_intro: bool) -> void:
 			_build_grid_room("res://assets/levels/lv5_data/level5_c1.json", true, show_intro)
 		"c2":
 			_build_grid_room("res://assets/levels/lv5_data/level5_c2.json", false, show_intro)
+		"c3":
+			_build_c3(show_intro)
+		"c4":
+			_build_c4(show_intro)
 		"end":
 			_build_end()
 
@@ -573,8 +613,8 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	q_btn.interacted.connect(func(_p: Node) -> void:
 		AudioManager.play_sfx("clear")
 		GameState.request_glitch(0.75, 0.35)
-		GameState.push_log("已关闭用户文件夹！正在返回已恢复的系统桌面……")
-		_load_sub_room("end", true)
+		GameState.push_log("权限控制中心通过！进入【内存总线 (C3)】……")
+		_load_sub_room("c3", true)
 	)
 	stage.add_child(q_btn)
 
@@ -624,6 +664,322 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 					GameState.push_log("已取回【%s权限】！下一组磁吸平台已通电！" % pname)
 		)
 		stage.add_child(sw_area)
+
+
+# ==============================================================================
+# C3: MEMORY BUS (Moving Magnet Sliders + Purple Repel Pinball Pads!)
+# ==============================================================================
+func _build_c3(show_intro: bool) -> void:
+	var bg := Sprite2D.new()
+	bg.texture = load("res://assets/ui/blue_code_bg.png")
+	bg.modulate = Color(0.32, 0.44, 0.62, 1.0)
+	var tsz := bg.texture.get_size()
+	bg.scale = Vector2(STAGE_SIZE / tsz.x, STAGE_SIZE / tsz.y)
+	stage.add_child(bg)
+
+	var solid_rects: Array[Rect2] = []
+	var one_way_rects: Array[Rect2] = []
+	var magnet_list: Array[Dictionary] = []
+	var repel_list: Array[Dictionary] = []
+
+	# Outer 1-cell border X (with floor gap for M1 at x=4..7, row 33)
+	for wr in [
+		_cell_rect(0, 0, GRID_N, 1),
+		_cell_rect(0, 0, 1, GRID_N),
+		_cell_rect(GRID_N - 1, 0, 1, GRID_N),
+		_cell_rect(0, GRID_N - 1, 4, 1),
+		_cell_rect(8, GRID_N - 1, GRID_N - 8, 1),
+	]:
+		_add_solid_rect(wr, false)
+		solid_rects.append(wr)
+		stage.add_child(_make_tile_panel(wr, Color(0.10, 0.16, 0.26, 0.94), Color(0.28, 0.44, 0.62), 2))
+
+	# Floor Magnet Pad M1 (4..7, 33)
+	var m1_r := _cell_rect(4, 33, 4, 1)
+	_add_solid_rect(m1_r, false)
+	one_way_rects.append(m1_r)
+	var m1_p := _make_magnet_visual(m1_r, true)
+	stage.add_child(m1_p)
+	magnet_list.append({"id": "C3_M1", "rect": m1_r, "powered": true, "panel": m1_p})
+
+	# Blue One-Way Platforms: P1 (mid-right), P2 (mid-left, extends past MV2), P3 (top exit)
+	for pr in [
+		_cell_rect(15, 24, 13, 1),
+		_cell_rect(4, 14, 16, 1),
+		_cell_rect(9, 6, 15, 1),
+	]:
+		_add_solid_rect(pr, true)
+		one_way_rects.append(pr)
+		stage.add_child(_make_tile_panel(pr, Color(0.12, 0.34, 0.78, 0.92), Color(0.45, 0.72, 1.0), 2))
+
+	# Purple Repel Pinball Pads:
+	# R1 (4..6, 21..22): catches upward launch from M1 and bounces RIGHT onto P1!
+	repel_list.append(_make_repel_pad("C3_R1", _cell_rect(4, 21, 3, 2), Vector2.RIGHT, 17.5, 9.5, "⇒"))
+	# R2 (29..30, 7..11): catches rightward launch from vertical rail MV2 and bounces UP-LEFT onto P3!
+	repel_list.append(_make_repel_pad("C3_R2", _cell_rect(29, 7, 2, 5), Vector2.LEFT, 14.5, 19.5, "⇐"))
+
+	# Moving Magnet Rails (one-way collision so player never bonks head or gets blocked):
+	# MV1: Horizontal slider gliding row 22 (2 cells above P1 -> easy W jump!), x=12..25
+	magnet_list.append(_make_moving_magnet("C3_MV1", _cell_rect(24, 22, 3, 1), _cell_center(25.0, 22.0), _cell_center(12.0, 22.0), 4.6))
+	# MV2: Vertical slider gliding col 16, y=8..12 (walk to P2 right end x=17.5 to attach RIGHT face -> launch into R2!)
+	magnet_list.append(_make_moving_magnet("C3_MV2", _cell_rect(16, 11, 1, 3), _cell_center(16.0, 12.0), _cell_center(16.0, 8.0), 3.8))
+
+	# 2 Optional Log Shards on fun bounce arcs
+	_spawn_log_shard("c3_11_20", 11, 20)
+	_spawn_log_shard("c3_24_5", 24, 5)
+
+	# Green Exit Portal at (15, 5) -> C4!
+	var ex_pos := _cell_center(15.0, 5.0)
+	var ex_panel := _make_tile_panel(Rect2(ex_pos - Vector2(26, 16), Vector2(52, 32)), Color(0.16, 0.88, 0.42, 0.96), Color.WHITE, 2)
+	var ex_lbl := Label.new()
+	ex_lbl.text = "NEXT »"
+	ex_lbl.position = Vector2(4, 5)
+	ex_lbl.add_theme_font_size_override("font_size", 13)
+	ex_lbl.add_theme_color_override("font_color", Color.WHITE)
+	ex_panel.add_child(ex_lbl)
+	stage.add_child(ex_panel)
+
+	var ex_area := Area2D.new()
+	ex_area.position = ex_pos
+	var exsh := CollisionShape2D.new()
+	var exrc := RectangleShape2D.new()
+	exrc.size = Vector2(CELL * 2.0, CELL * 1.6)
+	exsh.shape = exrc
+	ex_area.add_child(exsh)
+	var exited := {"val": false}
+	ex_area.body_entered.connect(func(b: Node2D) -> void:
+		if not exited["val"] and b is MagnetPlayer:
+			exited["val"] = true
+			AudioManager.play_sfx("clear")
+			GameState.request_glitch(0.75, 0.3)
+			GameState.push_log("成功穿越内存总线！进入最终高潮【防火墙自毁逃生 (C4)】！")
+			_load_sub_room("c4", true)
+	)
+	stage.add_child(ex_area)
+
+	player = MagnetPlayer.new()
+	player.configure_grid(CELL)
+	player.position = _cell_center(3.0, 32.0)
+	player.set_level_geometry(magnet_list, one_way_rects, solid_rects, repel_list)
+	player.magnet_status_changed.connect(func(st: String) -> void:
+		_current_magnet_status = st
+		shell.set_magnet_mode_hud(st, _collected_shards.size(), _total_shards)
+	)
+	stage.add_child(player)
+	shell.set_magnet_mode_hud("待机", _collected_shards.size(), _total_shards)
+
+	GameState.set_objective("内存总线 (C3)：利用【紫红瞬弹垫】弹珠折射与【移动磁吸滑块】搭顺风车，一路冲向顶层出口！")
+	if show_intro:
+		player.set_physics_frozen(true)
+		shell.show_dialogue([
+			{"speaker": "system", "text": "[内存总线协议] 检测到两项新组件：\n①【紫红反极性瞬弹垫】飞行撞上即自动高速折射弹飞！\n②【移动磁吸滑块】按住 Space 吸住即可搭顺风车并择机弹射！"},
+			{"speaker": "panda", "text": "蓄力时预测虚线连反弹后的第二段轨迹都会画出来！看准轨道一气呵成冲上去！"}
+		])
+
+
+# ==============================================================================
+# C4: FIREWALL PURGE ESCAPE (1.5s Overload Chain + Rising Red Purge Laser!)
+# ==============================================================================
+func _build_c4(show_intro: bool) -> void:
+	var bg := Sprite2D.new()
+	bg.texture = load("res://assets/levels/lv5_quarantine/composite.png")
+	bg.modulate = Color(0.62, 0.28, 0.36, 1.0)
+	var tsz := bg.texture.get_size()
+	bg.scale = Vector2(STAGE_SIZE / tsz.x, STAGE_SIZE / tsz.y)
+	stage.add_child(bg)
+
+	var solid_rects: Array[Rect2] = []
+	var one_way_rects: Array[Rect2] = []
+	var magnet_list: Array[Dictionary] = []
+	var repel_list: Array[Dictionary] = []
+
+	# Outer 1-cell border X (floor gap for M0 at x=5..8, row 33)
+	for wr in [
+		_cell_rect(0, 0, GRID_N, 1),
+		_cell_rect(0, 0, 1, GRID_N),
+		_cell_rect(GRID_N - 1, 0, 1, GRID_N),
+		_cell_rect(0, GRID_N - 1, 5, 1),
+		_cell_rect(9, GRID_N - 1, GRID_N - 9, 1),
+	]:
+		_add_solid_rect(wr, false)
+		solid_rects.append(wr)
+		stage.add_child(_make_tile_panel(wr, Color(0.22, 0.08, 0.12, 0.94), Color(0.68, 0.22, 0.28), 2))
+
+	# Starting Safe Floor Magnet Pad M0 (infinite hover so player can aim launch #1 before purge starts!)
+	var m0_r := _cell_rect(5, 33, 4, 1)
+	_add_solid_rect(m0_r, false)
+	one_way_rects.append(m0_r)
+	var m0_p := _make_magnet_visual(m0_r, true)
+	stage.add_child(m0_p)
+	magnet_list.append({"id": "C4_M0", "rect": m0_r, "powered": true, "panel": m0_p})
+
+	# One-way stepping platforms: P1 (row 25), P2 (row 17), P3 (top escape row 8)
+	for pr in [
+		_cell_rect(16, 25, 11, 1),
+		_cell_rect(6, 17, 10, 1),
+		_cell_rect(16, 8, 14, 1),
+	]:
+		_add_solid_rect(pr, true)
+		one_way_rects.append(pr)
+		stage.add_child(_make_tile_panel(pr, Color(0.14, 0.34, 0.78, 0.92), Color(0.45, 0.72, 1.0), 2))
+
+	# 5 Orange 1.5s Overload Magnet Strips/Pads — fast pinball chain climb!
+	# Step 1: OV1 (col 7, y=21..25) -> launch RIGHT onto P1
+	magnet_list.append(_make_overload_magnet("C4_OV1", _cell_rect(7, 21, 1, 5), 1.5, one_way_rects))
+	# Step 2: OV2 pad on P1 (20..22, 25) -> launch UP into OV3 (col 23, y=13..17) -> launch LEFT onto P2
+	magnet_list.append(_make_overload_magnet("C4_OV2", _cell_rect(20, 25, 3, 1), 1.5, one_way_rects))
+	magnet_list.append(_make_overload_magnet("C4_OV3", _cell_rect(23, 13, 1, 5), 1.5, one_way_rects))
+	# Step 3: OV4 pad on P2 (8..10, 17) -> launch UP into OV5 (col 7, y=4..8) -> launch RIGHT onto P3!
+	magnet_list.append(_make_overload_magnet("C4_OV4", _cell_rect(8, 17, 3, 1), 1.5, one_way_rects))
+	magnet_list.append(_make_overload_magnet("C4_OV5", _cell_rect(7, 4, 1, 5), 1.5, one_way_rects))
+
+	# Bonus final Log Shard #8 on top right
+	_spawn_log_shard("c4_27_6", 27, 6)
+
+	# Glowing Green ESCAPE Portal at (22, 7) -> touch immediately to win C4 & enter END!
+	var esc_pos := _cell_center(22.0, 7.0)
+	var esc_panel := _make_tile_panel(Rect2(esc_pos - Vector2(36, 18), Vector2(72, 36)), Color(0.14, 0.92, 0.44, 0.98), Color.WHITE, 3)
+	var esc_lbl := Label.new()
+	esc_lbl.text = "ESCAPE!"
+	esc_lbl.position = Vector2(6, 7)
+	esc_lbl.add_theme_font_size_override("font_size", 15)
+	esc_lbl.add_theme_color_override("font_color", Color.WHITE)
+	esc_panel.add_child(esc_lbl)
+	stage.add_child(esc_panel)
+
+	var esc_area := Area2D.new()
+	esc_area.position = esc_pos
+	var esh := CollisionShape2D.new()
+	var erc := RectangleShape2D.new()
+	erc.size = Vector2(CELL * 2.8, CELL * 1.8)
+	esh.shape = erc
+	esc_area.add_child(esh)
+	var escaped := {"val": false}
+	esc_area.body_entered.connect(func(b: Node2D) -> void:
+		if not escaped["val"] and b is MagnetPlayer and not b.is_dead:
+			escaped["val"] = true
+			_purge_active = false
+			AudioManager.play_sfx("clear")
+			GameState.request_glitch(0.85, 0.35)
+			GameState.push_log("成功逃离防火墙自毁区！正在返回已恢复的系统桌面……")
+			_load_sub_room("end", true)
+	)
+	stage.add_child(esc_area)
+
+	# Rising Red Firewall Purge Line (activates on player's first launch!)
+	_purge_y = ORIGIN.y + 33.8 * CELL
+	_purge_node = Node2D.new()
+	_purge_node.position = Vector2(0, _purge_y)
+	_purge_node.z_index = 20
+	var fill_below := ColorRect.new()
+	fill_below.position = Vector2(-STAGE_SIZE * 0.5, 0)
+	fill_below.size = Vector2(STAGE_SIZE, STAGE_SIZE)
+	fill_below.color = Color(0.95, 0.08, 0.12, 0.32)
+	_purge_node.add_child(fill_below)
+	var line_core := ColorRect.new()
+	line_core.position = Vector2(-STAGE_SIZE * 0.5, -4)
+	line_core.size = Vector2(STAGE_SIZE, 8)
+	line_core.color = Color(1.0, 0.22, 0.22, 0.98)
+	_purge_node.add_child(line_core)
+	stage.add_child(_purge_node)
+
+	player = MagnetPlayer.new()
+	player.configure_grid(CELL)
+	player.position = _cell_center(3.0, 32.0)
+	player.set_level_geometry(magnet_list, one_way_rects, solid_rects, repel_list)
+	player.first_launch_started.connect(func() -> void:
+		_purge_active = true
+		AudioManager.play_sfx("death", 0.2)
+		GameState.push_log("[红色警报] 防火墙自毁消杀线已开始上升！全速连弹冲顶！")
+	)
+	player.magnet_status_changed.connect(func(st: String) -> void:
+		_current_magnet_status = st
+		shell.set_magnet_mode_hud(st, _collected_shards.size(), _total_shards)
+	)
+	player.died.connect(func() -> void:
+		_purge_active = false
+		GameState.push_log("[自毁吞没] 被红色消杀线追上！正在重置逃生区 C4...")
+		await get_tree().create_timer(0.45).timeout
+		_load_sub_room("c4", false)
+	)
+	stage.add_child(player)
+	shell.set_magnet_mode_hud("待机", _collected_shards.size(), _total_shards)
+
+	GameState.set_objective("终极逃生 (C4)：第一次弹射即启动底部红色消杀线！借橙红【1.5s 过载磁条】一气呵成冲顶逃出！")
+	if show_intro:
+		player.set_physics_frozen(true)
+		shell.show_dialogue([
+			{"speaker": "system", "text": "[防火墙自毁倒计时] 隔离区即将彻底格式化！\n你第一次起跳弹射后，底部红色消杀线将持续上涨！"},
+			{"speaker": "panda", "text": "前面全是【1.5 秒橙红过载磁吸条】——吸上去别发呆，一口气连弹冲向顶部绿色 ESCAPE 突破口！"}
+		])
+
+
+func _make_moving_magnet(mid: String, start_rect: Rect2, p1: Vector2, p2: Vector2, period: float) -> Dictionary:
+	# Glowing cyan data-bus rail track behind slider
+	var rail := Line2D.new()
+	rail.points = PackedVector2Array([p1, p2])
+	rail.width = 4.0
+	rail.default_color = Color(0.2, 0.92, 1.0, 0.45)
+	stage.add_child(rail)
+
+	var body := AnimatableBody2D.new()
+	body.sync_to_physics = false
+	body.position = p1
+	var sh := CollisionShape2D.new()
+	sh.one_way_collision = true
+	var rc := RectangleShape2D.new()
+	rc.size = start_rect.size
+	sh.shape = rc
+	body.add_child(sh)
+	stage.add_child(body)
+
+	var r0 := Rect2(p1 - start_rect.size * 0.5, start_rect.size)
+	var panel := _make_magnet_visual(r0, true)
+	stage.add_child(panel)
+
+	var entry := {"id": mid, "rect": r0, "powered": true, "panel": panel, "delta_pos": Vector2.ZERO}
+	_moving_magnets.append({"body": body, "entry": entry, "p1": p1, "p2": p2, "period": period, "t": 0.0})
+	return entry
+
+
+func _make_overload_magnet(mid: String, r: Rect2, limit_s: float, one_way_rects: Array[Rect2]) -> Dictionary:
+	_add_solid_rect(r, false)
+	one_way_rects.append(r)
+	var panel := _make_magnet_visual(r, true)
+	# Distinct fiery orange overload styling
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.95, 0.42, 0.08, 0.96)
+	sb.border_width_left = 3
+	sb.border_width_top = 3
+	sb.border_width_right = 3
+	sb.border_width_bottom = 3
+	sb.border_color = Color(1.0, 0.85, 0.35, 1.0)
+	sb.shadow_color = Color(1.0, 0.4, 0.08, 0.5)
+	sb.shadow_size = 6
+	panel.add_theme_stylebox_override("panel", sb)
+	stage.add_child(panel)
+
+	var entry := {"id": mid, "rect": r, "powered": true, "panel": panel, "overload_limit": limit_s}
+	entry["on_overheat"] = func() -> void:
+		entry["powered"] = false
+		_apply_magnet_style(panel, false)
+		await get_tree().create_timer(1.2).timeout
+		if is_instance_valid(panel):
+			entry["powered"] = true
+			panel.add_theme_stylebox_override("panel", sb)
+	return entry
+
+
+func _make_repel_pad(pid: String, r: Rect2, normal: Vector2, speed_cells: float, lift_cells: float, glyph: String) -> Dictionary:
+	var panel := _make_tile_panel(r, Color(0.72, 0.12, 0.88, 0.94), Color(1.0, 0.65, 1.0), 3)
+	var lbl := Label.new()
+	lbl.text = glyph
+	lbl.position = Vector2(r.size.x * 0.5 - 10, r.size.y * 0.5 - 14)
+	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	panel.add_child(lbl)
+	stage.add_child(panel)
+	return {"id": pid, "rect": r, "normal": normal, "speed_cells": speed_cells, "lift_cells": lift_cells, "panel": panel}
 
 
 # ==============================================================================
