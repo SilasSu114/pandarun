@@ -254,7 +254,10 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 		var row_str: String = grid[y]
 		for x in range(1, GRID_N - 1):
 			if row_str[x] == "C":
-				_spawn_log_shard("%s_%d_%d" % [current_room, x, y], x, y)
+				var sy := float(y)
+				if is_c1 and x == 11 and y == 21:
+					sy = 19.5
+				_spawn_log_shard("%s_%d_%d" % [current_room, x, y], float(x), sy)
 
 	# 6. Room-specific interactions, state gates & hazards
 	if is_c1:
@@ -350,13 +353,13 @@ func _power_magnet(entry: Dictionary) -> void:
 	tw.tween_property(p, "modulate", Color.WHITE, 0.32).set_trans(Tween.TRANS_CUBIC)
 
 
-func _spawn_log_shard(shard_key: String, gx: int, gy: int) -> void:
+func _spawn_log_shard(shard_key: String, gx: float, gy: float) -> void:
 	if _collected_shards.has(shard_key):
 		return
-	var pos := _cell_center(float(gx), float(gy))
+	var pos := _cell_center(gx, gy)
 	var panel := Panel.new()
-	panel.position = pos - Vector2(10, 10)
-	panel.size = Vector2(20, 20)
+	panel.position = pos - Vector2(13, 13)
+	panel.size = Vector2(26, 26)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1.0, 0.86, 0.22, 0.96)
 	sb.border_width_left = 2
@@ -364,19 +367,21 @@ func _spawn_log_shard(shard_key: String, gx: int, gy: int) -> void:
 	sb.border_width_right = 2
 	sb.border_width_bottom = 2
 	sb.border_color = Color.WHITE
+	sb.shadow_color = Color(1.0, 0.82, 0.15, 0.55)
+	sb.shadow_size = 5
 	panel.add_theme_stylebox_override("panel", sb)
 	stage.add_child(panel)
 
 	# Bind looping tween directly to `panel` so freeing `panel` can NEVER hang Godot's Tween loop!
 	var tw := panel.create_tween().set_loops()
-	tw.tween_property(panel, "position:y", pos.y - 14.0, 0.65).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(panel, "position:y", pos.y - 6.0, 0.65).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(panel, "position:y", pos.y - 17.0, 0.65).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(panel, "position:y", pos.y - 11.0, 0.65).set_trans(Tween.TRANS_SINE)
 
 	var area := Area2D.new()
 	area.position = pos
 	var sh := CollisionShape2D.new()
 	var rc := RectangleShape2D.new()
-	rc.size = Vector2(CELL * 1.0, CELL * 1.0)
+	rc.size = Vector2(CELL * 1.4, CELL * 1.4)
 	sh.shape = rc
 	area.add_child(sh)
 	area.body_entered.connect(func(b: Node2D) -> void:
@@ -399,10 +404,11 @@ func _spawn_log_shard(shard_key: String, gx: int, gy: int) -> void:
 func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 	# Top User Folder F at (20, 7) — dimmed ghost until all 3 FILEs deleted!
 	var f_pos := _cell_center(20.0, 7.0)
+	var f_floor_y := f_pos.y + CELL * 0.5
 	var f_sp := Sprite2D.new()
 	f_sp.texture = load(LV5_DIR + "user_unlocked.png")
-	f_sp.position = f_pos
-	f_sp.scale = Vector2(0.55, 0.55)
+	f_sp.scale = Vector2(0.68, 0.68)
+	f_sp.position = Vector2(f_pos.x, f_floor_y - f_sp.texture.get_height() * 0.68 * 0.5 - 2.0)
 	f_sp.modulate = Color(0.5, 0.55, 0.6, 0.28)
 	stage.add_child(f_sp)
 
@@ -411,7 +417,7 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 	f_area.position = f_pos
 	var fsh := CollisionShape2D.new()
 	var frc := RectangleShape2D.new()
-	frc.size = Vector2(CELL * 1.4, CELL * 1.4)
+	frc.size = Vector2(CELL * 1.9, CELL * 1.9)
 	fsh.shape = frc
 	f_area.add_child(fsh)
 	f_area.body_entered.connect(func(b: Node2D) -> void:
@@ -430,10 +436,11 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 		var g: Dictionary = gates[idx]
 		var src: Array = g["source"]
 		var pos := _cell_center(float(src[0]), float(src[1]))
+		var floor_y := pos.y + CELL * 0.5
 		var sp := Sprite2D.new()
 		sp.texture = load(LV5_DIR + "virus_file.png")
-		sp.position = pos
-		sp.scale = Vector2(0.45, 0.45)
+		sp.scale = Vector2(0.56, 0.56)
+		sp.position = Vector2(pos.x, floor_y - sp.texture.get_height() * 0.56 * 0.5 - 2.0)
 		stage.add_child(sp)
 
 		var btn := InteractiveMechanism.new()
@@ -441,7 +448,7 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 		btn.one_shot = true
 		var sh := CollisionShape2D.new()
 		var rc := RectangleShape2D.new()
-		rc.size = Vector2(CELL * 1.3, CELL * 1.3)
+		rc.size = Vector2(CELL * 1.75, CELL * 1.75)
 		sh.shape = rc
 		btn.add_child(sh)
 		var g_powers: Array = g.get("powers", [])
@@ -567,11 +574,12 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	var v_p1 := _cell_center(20.0, 11.0)
 	var v_p2 := _cell_center(28.0, 11.0)
 	var v_area := Area2D.new()
-	v_area.position = _cell_center(24.0, 11.0)
 	var vsp := Sprite2D.new()
 	vsp.texture = load("res://assets/levels/lv4_c1/enemy_top.png")
-	var vscale := (CELL * 1.05) / maxf(vsp.texture.get_width(), 1.0)
+	var vscale := (CELL * 1.25) / maxf(vsp.texture.get_width(), 1.0)
 	vsp.scale = Vector2(vscale, vscale)
+	var v_floor_y := _cell_center(24.0, 11.0).y + CELL * 0.5
+	v_area.position = Vector2(_cell_center(24.0, 11.0).x, v_floor_y - vsp.texture.get_height() * vscale * 0.5 - 1.0)
 	v_area.add_child(vsp)
 	var vsh := CollisionShape2D.new()
 	var vrc := RectangleShape2D.new()
@@ -592,12 +600,13 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 
 	# 4. Close Button Q at (18, 11) — appears after X permission is restored!
 	var q_pos := _cell_center(18.0, 11.0)
-	var q_panel := _make_tile_panel(Rect2(q_pos - Vector2(22, 16), Vector2(44, 32)), Color(0.16, 0.85, 0.36, 0.96), Color.WHITE, 2)
+	var q_floor_y := q_pos.y + CELL * 0.5
+	var q_panel := _make_tile_panel(Rect2(Vector2(q_pos.x - 30.0, q_floor_y - 38.0), Vector2(60, 36)), Color(0.16, 0.85, 0.36, 0.96), Color.WHITE, 2)
 	q_panel.visible = false
 	var qlbl := Label.new()
 	qlbl.text = "Close"
-	qlbl.position = Vector2(3, 5)
-	qlbl.add_theme_font_size_override("font_size", 14)
+	qlbl.position = Vector2(7, 6)
+	qlbl.add_theme_font_size_override("font_size", 17)
 	qlbl.add_theme_color_override("font_color", Color.WHITE)
 	q_panel.add_child(qlbl)
 	stage.add_child(q_panel)
@@ -625,11 +634,12 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 		var g: Dictionary = gates[idx]
 		var src: Array = g["source"]
 		var pos := _cell_center(float(src[0]), float(src[1]))
-		var sw_panel := _make_tile_panel(Rect2(pos - Vector2(15, 15), Vector2(30, 30)), Color(0.12, 0.72, 0.96, 0.96), Color.WHITE, 2)
+		var sw_floor_y := pos.y + CELL * 0.5
+		var sw_panel := _make_tile_panel(Rect2(Vector2(pos.x - 17.0, sw_floor_y - 36.0), Vector2(34, 34)), Color(0.12, 0.72, 0.96, 0.96), Color.WHITE, 2)
 		var sw_lbl := Label.new()
 		sw_lbl.text = perm_names[idx].substr(0, 1)
-		sw_lbl.position = Vector2(8, 3)
-		sw_lbl.add_theme_font_size_override("font_size", 16)
+		sw_lbl.position = Vector2(9, 4)
+		sw_lbl.add_theme_font_size_override("font_size", 18)
 		sw_lbl.add_theme_color_override("font_color", Color.WHITE)
 		sw_panel.add_child(sw_lbl)
 		stage.add_child(sw_panel)
@@ -638,7 +648,7 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 		sw_area.position = pos
 		var ssh := CollisionShape2D.new()
 		var src_r := RectangleShape2D.new()
-		src_r.size = Vector2(CELL * 1.25, CELL * 1.25)
+		src_r.size = Vector2(CELL * 1.6, CELL * 1.6)
 		ssh.shape = src_r
 		sw_area.add_child(ssh)
 
@@ -730,11 +740,12 @@ func _build_c3(show_intro: bool) -> void:
 
 	# Green Exit Portal at (15, 5) -> C4!
 	var ex_pos := _cell_center(15.0, 5.0)
-	var ex_panel := _make_tile_panel(Rect2(ex_pos - Vector2(26, 16), Vector2(52, 32)), Color(0.16, 0.88, 0.42, 0.96), Color.WHITE, 2)
+	var ex_floor_y := ex_pos.y + CELL * 0.5
+	var ex_panel := _make_tile_panel(Rect2(Vector2(ex_pos.x - 36.0, ex_floor_y - 40.0), Vector2(72, 38)), Color(0.16, 0.88, 0.42, 0.96), Color.WHITE, 2)
 	var ex_lbl := Label.new()
 	ex_lbl.text = "NEXT »"
-	ex_lbl.position = Vector2(4, 5)
-	ex_lbl.add_theme_font_size_override("font_size", 13)
+	ex_lbl.position = Vector2(7, 6)
+	ex_lbl.add_theme_font_size_override("font_size", 17)
 	ex_lbl.add_theme_color_override("font_color", Color.WHITE)
 	ex_panel.add_child(ex_lbl)
 	stage.add_child(ex_panel)
@@ -838,11 +849,12 @@ func _build_c4(show_intro: bool) -> void:
 
 	# Glowing Green ESCAPE Portal at (22, 7) -> touch immediately to win C4 & enter END!
 	var esc_pos := _cell_center(22.0, 7.0)
-	var esc_panel := _make_tile_panel(Rect2(esc_pos - Vector2(36, 18), Vector2(72, 36)), Color(0.14, 0.92, 0.44, 0.98), Color.WHITE, 3)
+	var esc_floor_y := esc_pos.y + CELL * 0.5
+	var esc_panel := _make_tile_panel(Rect2(Vector2(esc_pos.x - 47.0, esc_floor_y - 44.0), Vector2(94, 42)), Color(0.14, 0.92, 0.44, 0.98), Color.WHITE, 3)
 	var esc_lbl := Label.new()
 	esc_lbl.text = "ESCAPE!"
-	esc_lbl.position = Vector2(6, 7)
-	esc_lbl.add_theme_font_size_override("font_size", 15)
+	esc_lbl.position = Vector2(8, 7)
+	esc_lbl.add_theme_font_size_override("font_size", 19)
 	esc_lbl.add_theme_color_override("font_color", Color.WHITE)
 	esc_panel.add_child(esc_lbl)
 	stage.add_child(esc_panel)
@@ -974,8 +986,8 @@ func _make_repel_pad(pid: String, r: Rect2, normal: Vector2, speed_cells: float,
 	var panel := _make_tile_panel(r, Color(0.72, 0.12, 0.88, 0.94), Color(1.0, 0.65, 1.0), 3)
 	var lbl := Label.new()
 	lbl.text = glyph
-	lbl.position = Vector2(r.size.x * 0.5 - 10, r.size.y * 0.5 - 14)
-	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.position = Vector2(r.size.x * 0.5 - 14, r.size.y * 0.5 - 20)
+	lbl.add_theme_font_size_override("font_size", 30)
 	lbl.add_theme_color_override("font_color", Color.WHITE)
 	panel.add_child(lbl)
 	stage.add_child(panel)

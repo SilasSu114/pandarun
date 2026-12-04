@@ -41,6 +41,7 @@ var _charge_time: float = 0.0
 var _overload_timer: float = 0.0
 var _ignore_magnet_id: String = ""
 var _ignore_timer: float = 0.0
+var _launch_grace_timer: float = 0.0
 var _repel_cooldown: Dictionary = {}  # pad_id -> remaining seconds
 var _last_status: String = ""
 
@@ -61,7 +62,7 @@ func configure_grid(c_size: float) -> void:
 	v_max = 28.0 * cell_size
 	v_min = 0.4 * v_max
 	jump_velocity = -sqrt(2.0 * gravity * 3.25 * cell_size)
-	attach_range = maxf(11.5, 0.42 * cell_size)
+	attach_range = maxf(24.0, 0.95 * cell_size)
 	half_ext = cell_size * 0.42
 
 
@@ -92,9 +93,9 @@ func _build_visuals() -> void:
 	_load_anim(frames, "walk", "res://assets/player/walk", 11.0, true)
 	_load_anim(frames, "jump", "res://assets/player/jump", 8.0, false)
 	sprite.sprite_frames = frames
-	var sp_scale := (cell_size * 1.15) / 256.0
+	var sp_scale := clampf((cell_size * 2.35) / 256.0, 0.26, 0.32)
 	sprite.scale = Vector2(sp_scale, sp_scale)
-	sprite.position = Vector2(0, -half_ext)
+	sprite.position = Vector2(0, -26.0 * (sp_scale / 0.30))
 	sprite.play("idle")
 	visual_pivot.add_child(sprite)
 
@@ -115,8 +116,8 @@ func _build_visuals() -> void:
 	add_child(dust_particles)
 
 	prompt_badge = PanelContainer.new()
-	prompt_badge.position = Vector2(-22, -half_ext - 34)
-	prompt_badge.size = Vector2(44, 24)
+	prompt_badge.position = Vector2(-24, -64)
+	prompt_badge.size = Vector2(48, 24)
 	prompt_badge.visible = false
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.0, 0.08, 0.52, 0.95)
@@ -218,6 +219,8 @@ func _physics_process(delta: float) -> void:
 		_ignore_timer = maxf(0.0, _ignore_timer - delta)
 		if _ignore_timer <= 0.0:
 			_ignore_magnet_id = ""
+	if _launch_grace_timer > 0.0:
+		_launch_grace_timer = maxf(0.0, _launch_grace_timer - delta)
 
 	for pid in _repel_cooldown.keys():
 		_repel_cooldown[pid] = maxf(0.0, float(_repel_cooldown[pid]) - delta)
@@ -251,8 +254,9 @@ func _try_attach_magnet() -> bool:
 			continue
 		var r: Rect2 = m["rect"]
 
+		var edge_pad := 14.0
 		# Top face (normal UP)
-		if position.x >= r.position.x - 4.0 and position.x <= r.end.x + 4.0:
+		if position.x >= r.position.x - edge_pad and position.x <= r.end.x + edge_pad:
 			var d_top := absf((position.y + half_ext) - r.position.y)
 			if d_top <= attach_range and d_top < best_dist:
 				best_dist = d_top
@@ -261,7 +265,7 @@ func _try_attach_magnet() -> bool:
 				best_snap = Vector2(clampf(position.x, r.position.x + 4.0, r.end.x - 4.0), r.position.y - half_ext)
 
 		# Right face (normal RIGHT)
-		if position.y >= r.position.y - 6.0 and position.y <= r.end.y + 6.0:
+		if position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
 			var d_right := absf((position.x - half_ext) - r.end.x)
 			if d_right <= attach_range and d_right < best_dist:
 				best_dist = d_right
@@ -270,7 +274,7 @@ func _try_attach_magnet() -> bool:
 				best_snap = Vector2(r.end.x + half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
 
 		# Left face (normal LEFT)
-		if position.y >= r.position.y - 6.0 and position.y <= r.end.y + 6.0:
+		if position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
 			var d_left := absf((position.x + half_ext) - r.position.x)
 			if d_left <= attach_range and d_left < best_dist:
 				best_dist = d_left
@@ -342,8 +346,10 @@ func _process_attached(delta: float, space_held: bool) -> void:
 			_emit_status("待机")
 		else:
 			var spd := lerpf(v_min, v_max, _get_charge_ratio())
+			position += _attach_normal * 4.0
 			velocity = _attach_normal * spd
 			state = MoveState.LAUNCHING
+			_launch_grace_timer = 0.12
 			if not _has_launched_once:
 				_has_launched_once = true
 				first_launch_started.emit()
@@ -360,13 +366,14 @@ func _check_repel_pads() -> void:
 		if float(_repel_cooldown.get(pid, 0.0)) > 0.0:
 			continue
 		var r: Rect2 = pad["rect"]
-		if p_rect.intersects(r.grow(4.0)):
+		if p_rect.intersects(r.grow(10.0)):
 			_repel_cooldown[pid] = 0.22
 			var n: Vector2 = pad["normal"]
 			var spd: float = float(pad["speed_cells"]) * cell_size
 			var lift: float = float(pad.get("lift_cells", 0.0)) * cell_size
 			velocity = n * spd + Vector2(0.0, -lift)
 			state = MoveState.LAUNCHING
+			_launch_grace_timer = 0.12
 			if n.x != 0:
 				sprite.flip_h = n.x > 0
 			_emit_dust()
@@ -384,7 +391,7 @@ func _check_repel_pads() -> void:
 func _process_air_or_ground(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor:
-		if state == MoveState.LAUNCHING and velocity.y >= 0.0:
+		if state == MoveState.LAUNCHING and _launch_grace_timer <= 0.0 and velocity.y >= 0.0:
 			state = MoveState.FREE
 			_emit_status("待机")
 		if not _was_on_floor:
@@ -400,7 +407,12 @@ func _process_air_or_ground(delta: float) -> void:
 
 	if state == MoveState.FREE:
 		var dir := Input.get_axis("move_left", "move_right")
-		velocity.x = lerpf(velocity.x, dir * run_speed, 0.35 if on_floor else 0.22)
+		if on_floor:
+			velocity.x = lerpf(velocity.x, dir * run_speed, 0.35)
+		elif absf(dir) > 0.1:
+			velocity.x = lerpf(velocity.x, dir * run_speed, 0.18)
+		else:
+			velocity.x = lerpf(velocity.x, 0.0, 0.015)
 		if absf(dir) > 0.1:
 			_facing = 1 if dir > 0 else -1
 			sprite.flip_h = _facing > 0
@@ -412,12 +424,13 @@ func _process_air_or_ground(delta: float) -> void:
 			_emit_dust()
 			AudioManager.play_sfx("jump")
 		_emit_status("待机")
-	else:
-		if is_on_wall():
-			state = MoveState.FREE
-			_emit_status("待机")
 
 	move_and_slide()
+
+	if state == MoveState.LAUNCHING and _launch_grace_timer <= 0.0 and is_on_wall() and absf(velocity.x) < 40.0:
+		state = MoveState.FREE
+		_emit_status("待机")
+
 	_update_animation()
 
 
@@ -436,9 +449,9 @@ func _draw_magnet_overlay() -> void:
 	var over_limit := float(_attached_magnet.get("overload_limit", 0.0))
 
 	# 1. Charge Bar right above player
-	var bar_w := 56.0
-	var bar_h := 9.0
-	var bar_pos := Vector2(-bar_w * 0.5, -half_ext - 22.0)
+	var bar_w := 72.0
+	var bar_h := 12.0
+	var bar_pos := Vector2(-bar_w * 0.5, -56.0)
 	overlay_drawer.draw_rect(Rect2(bar_pos - Vector2(2, 2), Vector2(bar_w + 4, bar_h + 4)), Color(0.04, 0.08, 0.14, 0.92))
 	if charging:
 		var fill_col := Color(0.2, 0.95, 1.0) if ratio < 0.8 else Color(0.3, 1.0, 0.55)
@@ -450,9 +463,9 @@ func _draw_magnet_overlay() -> void:
 	if over_limit > 0.0:
 		var rem := clampf(1.0 - (_overload_timer / over_limit), 0.0, 1.0)
 		var ob_pos := bar_pos + Vector2(0, bar_h + 4.0)
-		overlay_drawer.draw_rect(Rect2(ob_pos - Vector2(1, 1), Vector2(bar_w + 2, 6)), Color(0.12, 0.03, 0.02, 0.9))
+		overlay_drawer.draw_rect(Rect2(ob_pos - Vector2(1, 1), Vector2(bar_w + 2, 8)), Color(0.12, 0.03, 0.02, 0.9))
 		var ocol := Color(1.0, 0.55, 0.12) if rem > 0.35 else Color(1.0, 0.15, 0.15)
-		overlay_drawer.draw_rect(Rect2(ob_pos, Vector2(bar_w * rem, 4)), ocol)
+		overlay_drawer.draw_rect(Rect2(ob_pos, Vector2(bar_w * rem, 6)), ocol)
 
 	# 2. Real-time Ballistic Prediction Arc (supports 2nd-stage Repel Pad pinball bounce preview!)
 	if not charging:
