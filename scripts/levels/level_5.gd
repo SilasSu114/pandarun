@@ -327,7 +327,8 @@ func _spawn_log_shard(shard_key: String, gx: int, gy: int) -> void:
 	panel.add_theme_stylebox_override("panel", sb)
 	stage.add_child(panel)
 
-	var tw := create_tween().set_loops()
+	# Bind looping tween directly to `panel` so freeing `panel` can NEVER hang Godot's Tween loop!
+	var tw := panel.create_tween().set_loops()
 	tw.tween_property(panel, "position:y", pos.y - 14.0, 0.65).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(panel, "position:y", pos.y - 6.0, 0.65).set_trans(Tween.TRANS_SINE)
 
@@ -341,6 +342,8 @@ func _spawn_log_shard(shard_key: String, gx: int, gy: int) -> void:
 	area.body_entered.connect(func(b: Node2D) -> void:
 		if b is MagnetPlayer and not _collected_shards.has(shard_key):
 			_collected_shards[shard_key] = true
+			if tw and tw.is_valid():
+				tw.kill()
 			panel.queue_free()
 			area.queue_free()
 			AudioManager.play_sfx("pickup")
@@ -453,7 +456,7 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 		if b is MagnetPlayer and not t_state["active"]:
 			t_state["active"] = true
 			AudioManager.play_sfx("ui_click", 0.15)
-			var tw := create_tween().set_loops(10)
+			var tw := t_vis.create_tween().set_loops(10)
 			tw.tween_property(t_vis, "modulate:a", 0.35, 0.15)
 			tw.tween_property(t_vis, "modulate:a", 1.0, 0.15)
 			await get_tree().create_timer(3.0).timeout

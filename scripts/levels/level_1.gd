@@ -114,8 +114,8 @@ func _build_real_relay_and_exit() -> void:
 	relay_sprite.scale = Vector2(S, S)
 	stage.add_child(relay_sprite)
 
-	# Gentle neon pulse on relay
-	var rtw := create_tween().set_loops()
+	# Gentle neon pulse on relay (bound to relay_sprite)
+	var rtw := relay_sprite.create_tween().set_loops()
 	rtw.tween_property(relay_sprite, "modulate", Color(1.25, 1.35, 1.1, 1.0), 0.7)
 	rtw.tween_property(relay_sprite, "modulate", Color(0.92, 1.0, 0.92, 1.0), 0.7)
 

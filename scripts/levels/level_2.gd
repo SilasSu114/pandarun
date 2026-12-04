@@ -139,7 +139,7 @@ func _build_pointer_and_folder() -> void:
 	folder_sprite.scale = Vector2(S, S)
 	stage.add_child(folder_sprite)
 
-	var ftw := create_tween().set_loops()
+	var ftw := folder_sprite.create_tween().set_loops()
 	ftw.tween_property(folder_sprite, "modulate", Color(1.2, 1.3, 1.3, 1.0), 0.75)
 	ftw.tween_property(folder_sprite, "modulate", Color(0.92, 1.0, 1.0, 1.0), 0.75)
 
