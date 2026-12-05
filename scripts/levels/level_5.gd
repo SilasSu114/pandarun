@@ -141,6 +141,41 @@ func _add_solid_rect(r: Rect2, one_way: bool = false) -> StaticBody2D:
 	return body
 
 
+func _make_oneway_platform_visual(r: Rect2) -> NinePatchRect:
+	var np := NinePatchRect.new()
+	np.position = r.position
+	np.size = r.size
+	np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if r.size.x >= 135.0:
+		np.texture = load("res://assets/levels/lv4_c1/xp_bar.png")
+		np.patch_margin_left = 10
+		np.patch_margin_top = 5
+		np.patch_margin_right = 112
+		np.patch_margin_bottom = 5
+	else:
+		np.texture = load("res://assets/levels/lv3_in1/platform_9slice.png")
+		np.patch_margin_left = 8
+		np.patch_margin_top = 8
+		np.patch_margin_right = 8
+		np.patch_margin_bottom = 8
+		np.modulate = Color(0.26, 0.56, 1.0, 1.0)
+	return np
+
+
+func _make_border_wall_visual(r: Rect2, tint: Color = Color(0.58, 0.65, 0.76, 0.96)) -> NinePatchRect:
+	var np := NinePatchRect.new()
+	np.texture = load("res://assets/ui/win98/win_frame.png")
+	np.position = r.position
+	np.size = r.size
+	np.patch_margin_left = 6
+	np.patch_margin_top = 6
+	np.patch_margin_right = 6
+	np.patch_margin_bottom = 6
+	np.modulate = tint
+	np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return np
+
+
 func _make_tile_panel(r: Rect2, bg_col: Color, border_col: Color, border_w: int = 2) -> Panel:
 	var p := Panel.new()
 	p.position = r.position
@@ -186,7 +221,7 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 	for wr in [top_r, left_r, right_r]:
 		_add_solid_rect(wr, false)
 		solid_rects.append(wr)
-		stage.add_child(_make_tile_panel(wr, Color(0.14, 0.18, 0.26, 0.92), Color(0.32, 0.40, 0.52), 2))
+		stage.add_child(_make_border_wall_visual(wr))
 
 	# Bottom border row (row 33): split around floor magnet cells 'M' so M pads sit flush!
 	var bot_row: String = grid[GRID_N - 1]
@@ -200,15 +235,15 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 				var br := _cell_rect(run_start, GRID_N - 1, x - run_start, 1)
 				_add_solid_rect(br, false)
 				solid_rects.append(br)
-				stage.add_child(_make_tile_panel(br, Color(0.14, 0.18, 0.26, 0.92), Color(0.32, 0.40, 0.52), 2))
+				stage.add_child(_make_border_wall_visual(br))
 				run_start = -1
 	if run_start != -1:
 		var br := _cell_rect(run_start, GRID_N - 1, GRID_N - run_start, 1)
 		_add_solid_rect(br, false)
 		solid_rects.append(br)
-		stage.add_child(_make_tile_panel(br, Color(0.14, 0.18, 0.26, 0.92), Color(0.32, 0.40, 0.52), 2))
+		stage.add_child(_make_border_wall_visual(br))
 
-	# 3. Blue One-Way Platforms ('P'), merged horizontally per row
+	# 3. Blue One-Way Platforms ('P'), merged horizontally per row -> real 9-slice XP bar / pixel art!
 	for y in range(1, GRID_N - 1):
 		var row_str: String = grid[y]
 		var p_start := -1
@@ -221,13 +256,13 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 					var pr := _cell_rect(p_start, y, x - p_start, 1)
 					_add_solid_rect(pr, true)
 					one_way_rects.append(pr)
-					stage.add_child(_make_tile_panel(pr, Color(0.12, 0.34, 0.78, 0.92), Color(0.45, 0.72, 1.0), 2))
+					stage.add_child(_make_oneway_platform_visual(pr))
 					p_start = -1
 		if p_start != -1:
 			var pr := _cell_rect(p_start, y, (GRID_N - 1) - p_start, 1)
 			_add_solid_rect(pr, true)
 			one_way_rects.append(pr)
-			stage.add_child(_make_tile_panel(pr, Color(0.12, 0.34, 0.78, 0.92), Color(0.45, 0.72, 1.0), 2))
+			stage.add_child(_make_oneway_platform_visual(pr))
 
 	# 4. Magnetic Platforms (M groups from JSON — solid collision always, attachable only when powered!)
 	var magnets_dict: Dictionary = mech.get("magnets", {})
@@ -310,11 +345,17 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 			])
 
 
-func _make_magnet_visual(r: Rect2, powered: bool) -> Panel:
-	var p := Panel.new()
-	p.position = r.position
-	p.size = r.size
-	_apply_magnet_style(p, powered)
+func _make_magnet_visual(r: Rect2, powered: bool) -> Control:
+	var np := NinePatchRect.new()
+	np.texture = load("res://assets/levels/lv3_in1/platform_9slice.png")
+	np.position = r.position
+	np.size = r.size
+	np.patch_margin_left = 8
+	np.patch_margin_top = 8
+	np.patch_margin_right = 8
+	np.patch_margin_bottom = 8
+	np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_apply_magnet_style(np, powered)
 
 	# Inner crisp magnet stripes (U-pole / chevron bars)
 	var is_vert := r.size.y > r.size.x
@@ -323,39 +364,28 @@ func _make_magnet_visual(r: Rect2, powered: bool) -> Panel:
 		var stripe := ColorRect.new()
 		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if is_vert:
-			stripe.position = Vector2(5, float(i) * CELL + CELL * 0.35)
-			stripe.size = Vector2(r.size.x - 10, 5)
+			stripe.position = Vector2(6, float(i) * CELL + CELL * 0.35)
+			stripe.size = Vector2(maxf(4.0, r.size.x - 12.0), 4)
 		else:
-			stripe.position = Vector2(float(i) * CELL + CELL * 0.35, 5)
-			stripe.size = Vector2(5, r.size.y - 10)
-		stripe.color = Color(1.0, 1.0, 1.0, 0.55)
-		p.add_child(stripe)
-	return p
+			stripe.position = Vector2(float(i) * CELL + CELL * 0.35, 6)
+			stripe.size = Vector2(4, maxf(4.0, r.size.y - 12.0))
+		stripe.color = Color(1.0, 1.0, 1.0, 0.62)
+		np.add_child(stripe)
+	return np
 
 
-func _apply_magnet_style(p: Panel, powered: bool) -> void:
-	var sb := StyleBoxFlat.new()
+func _apply_magnet_style(p: Control, powered: bool) -> void:
 	if powered:
-		sb.bg_color = Color(0.06, 0.78, 0.90, 0.96)
-		sb.border_color = Color(0.65, 1.0, 1.0, 1.0)
-		sb.shadow_color = Color(0.1, 0.95, 1.0, 0.55)
-		sb.shadow_size = 6
+		p.modulate = Color(0.38, 0.96, 1.0, 1.0)
 	else:
-		sb.bg_color = Color(0.32, 0.36, 0.42, 0.92)
-		sb.border_color = Color(0.50, 0.54, 0.60, 0.9)
-		sb.shadow_size = 0
-	sb.border_width_left = 3
-	sb.border_width_top = 3
-	sb.border_width_right = 3
-	sb.border_width_bottom = 3
-	p.add_theme_stylebox_override("panel", sb)
+		p.modulate = Color(0.46, 0.50, 0.56, 0.88)
 
 
 func _power_magnet(entry: Dictionary) -> void:
 	if entry["powered"]:
 		return
 	entry["powered"] = true
-	var p: Panel = entry["panel"]
+	var p: Control = entry["panel"]
 	_apply_magnet_style(p, true)
 	# 0.3s bright cyan activation pulse (design.md §8.9)
 	p.modulate = Color(1.8, 2.0, 2.0, 1.0)
@@ -712,7 +742,7 @@ func _build_c3(show_intro: bool) -> void:
 	]:
 		_add_solid_rect(wr, false)
 		solid_rects.append(wr)
-		stage.add_child(_make_tile_panel(wr, Color(0.10, 0.16, 0.26, 0.94), Color(0.28, 0.44, 0.62), 2))
+		stage.add_child(_make_border_wall_visual(wr))
 
 	# Floor Magnet Pad M1 (4..7, 33)
 	var m1_r := _cell_rect(4, 33, 4, 1)
@@ -730,7 +760,7 @@ func _build_c3(show_intro: bool) -> void:
 	]:
 		_add_solid_rect(pr, true)
 		one_way_rects.append(pr)
-		stage.add_child(_make_tile_panel(pr, Color(0.12, 0.34, 0.78, 0.92), Color(0.45, 0.72, 1.0), 2))
+		stage.add_child(_make_oneway_platform_visual(pr))
 
 	# Purple Repel Pinball Pads:
 	# R1 (4..6, 21..22): catches upward launch from M1 and bounces RIGHT onto P1!
@@ -824,7 +854,7 @@ func _build_c4(show_intro: bool) -> void:
 	]:
 		_add_solid_rect(wr, false)
 		solid_rects.append(wr)
-		stage.add_child(_make_tile_panel(wr, Color(0.22, 0.08, 0.12, 0.94), Color(0.68, 0.22, 0.28), 2))
+		stage.add_child(_make_border_wall_visual(wr, Color(0.75, 0.42, 0.46, 0.96)))
 
 	# Starting Safe Floor Magnet Pad M0 (infinite hover so player can aim launch #1 before purge starts!)
 	var m0_r := _cell_rect(5, 33, 4, 1)
@@ -842,7 +872,7 @@ func _build_c4(show_intro: bool) -> void:
 	]:
 		_add_solid_rect(pr, true)
 		one_way_rects.append(pr)
-		stage.add_child(_make_tile_panel(pr, Color(0.14, 0.34, 0.78, 0.92), Color(0.45, 0.72, 1.0), 2))
+		stage.add_child(_make_oneway_platform_visual(pr))
 
 	# 5 Orange 1.5s Overload Magnet Strips/Pads — fast pinball chain climb!
 	# Step 1: OV1 (col 7, y=21..25) -> launch RIGHT onto P1
@@ -968,17 +998,7 @@ func _make_overload_magnet(mid: String, r: Rect2, limit_s: float, one_way_rects:
 	_add_solid_rect(r, false)
 	one_way_rects.append(r)
 	var panel := _make_magnet_visual(r, true)
-	# Distinct fiery orange overload styling
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.95, 0.42, 0.08, 0.96)
-	sb.border_width_left = 3
-	sb.border_width_top = 3
-	sb.border_width_right = 3
-	sb.border_width_bottom = 3
-	sb.border_color = Color(1.0, 0.85, 0.35, 1.0)
-	sb.shadow_color = Color(1.0, 0.4, 0.08, 0.5)
-	sb.shadow_size = 6
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.modulate = Color(1.0, 0.56, 0.18, 1.0)
 	stage.add_child(panel)
 
 	var entry := {"id": mid, "rect": r, "powered": true, "panel": panel, "overload_limit": limit_s}
@@ -988,7 +1008,7 @@ func _make_overload_magnet(mid: String, r: Rect2, limit_s: float, one_way_rects:
 		await get_tree().create_timer(1.2).timeout
 		if is_instance_valid(panel):
 			entry["powered"] = true
-			panel.add_theme_stylebox_override("panel", sb)
+			panel.modulate = Color(1.0, 0.56, 0.18, 1.0)
 	return entry
 
 

@@ -3,7 +3,7 @@ extends Node2D
 const STAGE_SIZE := 960.0
 const PSD_SIZE := 1024.0
 const S := STAGE_SIZE / PSD_SIZE  # 0.9375
-const VIRUS_ROTATE_INTERVAL := 2.0
+const VIRUS_ROTATE_INTERVAL := 2.5
 
 var stage: RotationStage
 var shell: StageShell
@@ -66,7 +66,7 @@ func _build_virus_countdown_hud() -> void:
 	_countdown_panel.add_child(hbox)
 
 	_countdown_label = Label.new()
-	_countdown_label.text = "⚠ 病毒强制旋转倒计时: 2.0s"
+	_countdown_label.text = "⚠ 病毒强制旋转倒计时: 2.5s"
 	_countdown_label.custom_minimum_size = Vector2(280, 0)
 	_countdown_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 	_countdown_label.add_theme_font_size_override("font_size", 18)
@@ -157,7 +157,9 @@ func _load_challenge(room_id: String, show_intro: bool) -> void:
 	stage.position = Vector2(960, 540)
 	stage.rotation = 0.0
 	stage.rotation_steps = 0
-	stage.allow_player_rotation = not show_intro  # Player CAN press Space to rotate in C1-C4 & FINAL!
+	# Only C1 and FINAL show an intro dialogue; C2/C3/C4 must keep Space rotation enabled immediately!
+	var has_intro_dlg := show_intro and (room_id == "c1" or room_id == "final")
+	stage.allow_player_rotation = not has_intro_dlg
 	shell.set_rotation_angle(0)
 	stage.rotation_finished.connect(func(steps: int) -> void:
 		shell.set_rotation_angle(steps)
@@ -401,17 +403,30 @@ func _build_c3(_show_intro: bool) -> void:
 		var r := _psd_rect_to_stage(b[0], b[1], b[2], b[3])
 		_add_collider(stage, r.get_center(), r.size)
 
-	# 4 Green Hidden Platforms (layer_04)
-	var green_sp := _add_full_sprite(stage, dir + "layer_04.png")
-	green_sp.visible = false
+	# 4 Widened Green Hidden Platforms (9-slice pixel art, widened to block the red shortcut!)
+	var green_root := Node2D.new()
+	green_root.visible = false
+	stage.add_child(green_root)
+	var plat_tex: Texture2D = load("res://assets/levels/lv3_in1/platform_9slice.png")
 	var green_cols: Array[CollisionShape2D] = []
 	for gb in [
-		[392, 486, 515, 531],
-		[238, 374, 362, 419],
-		[290, 272, 414, 317],
-		[392, 170, 515, 215],
+		[392, 486, 578, 531],  # flush against right vertical blue pillar -> blocks red drop!
+		[206, 374, 388, 419],  # widened
+		[276, 272, 456, 317],  # widened
+		[372, 170, 572, 215],  # widened across bottom corridor -> forces green S-route!
 	]:
 		var r := _psd_rect_to_stage(gb[0], gb[1], gb[2], gb[3])
+		var np := NinePatchRect.new()
+		np.texture = plat_tex
+		np.position = r.position
+		np.size = r.size
+		np.patch_margin_left = 10
+		np.patch_margin_top = 10
+		np.patch_margin_right = 10
+		np.patch_margin_bottom = 10
+		np.modulate = Color(0.28, 0.95, 0.32, 1.0)
+		np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		green_root.add_child(np)
 		var body := _add_collider(stage, r.get_center(), r.size)
 		var cs := body.get_child(0) as CollisionShape2D
 		cs.disabled = true
@@ -419,7 +434,7 @@ func _build_c3(_show_intro: bool) -> void:
 
 	var folder := _make_touch_folder(dir + "layer_05.png", "", 477, 80, 565, 157, "c4")
 	_make_touch_switch(dir + "layer_03.png", 619, 331, 690, 395, func() -> void:
-		green_sp.visible = true
+		green_root.visible = true
 		for cs in green_cols:
 			cs.set_deferred("disabled", false)
 		folder["unlock"].call()
@@ -445,35 +460,65 @@ func _build_c3(_show_intro: bool) -> void:
 # ==============================================================================
 func _build_c4(_show_intro: bool) -> void:
 	var dir := "res://assets/levels/lv4_c4/"
-	_add_full_sprite(stage, dir + "bg_only.png")
+	# Use clean final_bg so shifted red-circle platforms never leave old ghosts behind!
+	_add_full_sprite(stage, "res://assets/levels/lv4_c1/final_bg.png")
 	for fn in ["layer_14.png", "layer_15.png", "layer_16.png", "layer_17.png"]:
 		_add_full_sprite(stage, dir + fn)
 	_add_red_border_killzones()
 
-	# Base Blue XP Title Bars
+	# Red-circle middle section shifted further down (+50px) while bottom spawn bar stays clear of bottom laser!
+	const RX := 55.0
+	const RY := 45.0
+	const MY := 95.0  # middle group Y offset (RY + 50)
+	var red_shift := Vector2(RX * S, RY * S)
+	var mid_shift := Vector2(RX * S, MY * S)
+
+	# 2 Base Blue XP Title Bars (9-slice, zero stretch)
+	var xp_tex: Texture2D = load("res://assets/levels/lv4_c1/xp_bar.png")
 	for b in [
-		[514, 822, 682, 863],  # bottom spawn bar
-		[651, 514, 692, 658],  # right vertical bar
+		[514 + RX, 822 + RY, 682 + RX, 863 + RY, false],  # bottom spawn bar
+		[651 + RX, 514 + MY, 692 + RX, 658 + MY, true],   # right vertical bar (shifted down +50)
 	]:
 		var r := _psd_rect_to_stage(b[0], b[1], b[2], b[3])
+		var is_vert: bool = b[4]
+		var holder := Node2D.new()
+		holder.position = r.get_center()
+		if is_vert:
+			holder.rotation = PI * 0.5
+		var np := NinePatchRect.new()
+		np.texture = xp_tex
+		var blen := r.size.y if is_vert else r.size.x
+		var bh := r.size.x if is_vert else r.size.y
+		np.position = Vector2(-blen * 0.5, -bh * 0.5)
+		np.size = Vector2(blen, bh)
+		np.patch_margin_left = 10
+		np.patch_margin_top = 5
+		np.patch_margin_right = 112
+		np.patch_margin_bottom = 5
+		np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		holder.add_child(np)
+		stage.add_child(holder)
 		_add_collider(stage, r.get_center(), r.size)
 
-	# Always-active Blue Error platforms (layer_03 & layer_04)
+	# Always-active Blue Error platforms (layer_03 stays at RY, layer_04 moves down with middle group MY!)
 	for eb in [
-		["layer_03.png", 730, 653, 782, 810],
-		["layer_04.png", 565, 390, 610, 521],
+		["layer_03.png", 730, 653, 782, 810, RY, red_shift],
+		["layer_04.png", 565, 390, 610, 521, MY, mid_shift],
 	]:
 		var cp := CorruptedPlatform.new()
-		cp.setup(load(dir + eb[0]), S, _psd_rect_to_stage(eb[1], eb[2], eb[3], eb[4]), true)
+		var oy: float = eb[5]
+		cp.setup(load(dir + eb[0]), S, _psd_rect_to_stage(eb[1] + RX, eb[2] + oy, eb[3] + RX, eb[4] + oy), true)
+		cp._sprite.position += eb[6]
 		stage.add_child(cp)
 
-	# Green-switch hidden group: layer_05 (2 green bars) + layer_06 (green Error platform)
+	# Green-switch hidden group: layer_05 (2 green bars) + layer_06 (green Error platform), shifted down to MY!
 	var green_sp := _add_full_sprite(stage, dir + "layer_05.png")
+	green_sp.position += mid_shift
 	green_sp.visible = false
 	var green_cols: Array[CollisionShape2D] = []
 	for gb in [
-		[452, 350, 565, 392],
-		[411, 390, 454, 504],
+		[452 + RX, 350 + MY, 565 + RX, 392 + MY],
+		[411 + RX, 390 + MY, 454 + RX, 504 + MY],
 	]:
 		var r := _psd_rect_to_stage(gb[0], gb[1], gb[2], gb[3])
 		var body := _add_collider(stage, r.get_center(), r.size)
@@ -481,20 +526,34 @@ func _build_c4(_show_intro: bool) -> void:
 		cs.disabled = true
 		green_cols.append(cs)
 	var green_err := CorruptedPlatform.new()
-	green_err.setup(load(dir + "layer_06.png"), S, _psd_rect_to_stage(329, 594, 485, 647), false)
+	green_err.setup(load(dir + "layer_06.png"), S, _psd_rect_to_stage(329 + RX, 594 + MY, 485 + RX, 647 + MY), false)
+	green_err._sprite.position += mid_shift
 	stage.add_child(green_err)
 
-	# Cyan-switch hidden group: layer_09 (4 cyan platforms) + 3 Patrol Viruses
-	var cyan_sp := _add_full_sprite(stage, dir + "layer_09.png")
-	cyan_sp.visible = false
+	# Green-circle group: 4 widened 9-slice cyan platforms (bottom two shifted down +50 with red circle!)
+	var cyan_root := Node2D.new()
+	cyan_root.visible = false
+	stage.add_child(cyan_root)
+	var plat_tex_c4: Texture2D = load("res://assets/levels/lv3_in1/platform_9slice.png")
 	var cyan_cols: Array[CollisionShape2D] = []
 	for cb in [
-		[152, 486, 314, 530],
-		[290, 290, 414, 330],
-		[186, 160, 310, 200],
-		[346, 108, 469, 148],
+		[105, 610, 325, 652],  # lower-left (shifted down +50)
+		[275, 445, 465, 485],  # mid-right (shifted down +50)
+		[115, 240, 305, 280],  # upper-left
+		[315, 118, 505, 158],  # top-right
 	]:
 		var r := _psd_rect_to_stage(cb[0], cb[1], cb[2], cb[3])
+		var np := NinePatchRect.new()
+		np.texture = plat_tex_c4
+		np.position = r.position
+		np.size = r.size
+		np.patch_margin_left = 10
+		np.patch_margin_top = 10
+		np.patch_margin_right = 10
+		np.patch_margin_bottom = 10
+		np.modulate = Color(0.16, 0.88, 0.86, 1.0)
+		np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		cyan_root.add_child(np)
 		var body := _add_collider(stage, r.get_center(), r.size)
 		var cs := body.get_child(0) as CollisionShape2D
 		cs.disabled = true
@@ -502,9 +561,9 @@ func _build_c4(_show_intro: bool) -> void:
 
 	var cyan_viruses: Array[PatrolVirus] = []
 	for vd in [
-		["enemy_1.png", 170, 468, 295, 468],
-		["enemy_2.png", 200, 218, 295, 218],
-		["enemy_3.png", 360, 168, 455, 168],
+		["enemy_1.png", 130, 590, 300, 590],  # hugs cb[0] top
+		["enemy_2.png", 140, 298, 280, 298],  # hugs cb[2] underside
+		["enemy_3.png", 340, 176, 480, 176],  # hugs cb[3] underside
 	]:
 		var pv := PatrolVirus.new()
 		pv.setup(load(dir + vd[0]), S, _psd_rect_to_stage(vd[1], vd[2], vd[1]+8, vd[2]+8).get_center(), _psd_rect_to_stage(vd[3], vd[4], vd[3]+8, vd[4]+8).get_center(), Vector2(40, 40), false)
@@ -513,24 +572,65 @@ func _build_c4(_show_intro: bool) -> void:
 
 	var folder := _make_touch_folder(dir + "layer_10.png", "", 477, 78, 565, 156, "final")
 
-	# Green switch (layer_07)
-	_make_touch_switch(dir + "layer_07.png", 593, 563, 659, 625, func() -> void:
-		green_sp.visible = true
-		for cs in green_cols:
-			cs.set_deferred("disabled", false)
-		green_err.set_revealed(true)
-		GameState.push_log("C4 绿色开关激活！中央绿色通道已浮现！")
+	# Second switch (Cyan switch above cb[1], shifted down +50!)
+	var csw_rect := _psd_rect_to_stage(335, 370, 403, 440)
+	var csw_sp := Sprite2D.new()
+	csw_sp.texture = load(dir + "cyan_switch.png")
+	csw_sp.position = csw_rect.get_center()
+	csw_sp.scale = Vector2(S, S)
+	csw_sp.visible = false
+	stage.add_child(csw_sp)
+	var csw_area := Area2D.new()
+	csw_area.position = csw_rect.get_center()
+	var csw_sh := CollisionShape2D.new()
+	var csw_rc := RectangleShape2D.new()
+	csw_rc.size = csw_rect.size + Vector2(18, 18)
+	csw_sh.shape = csw_rc
+	csw_area.add_child(csw_sh)
+	var csw_state := {"revealed": false, "done": false}
+	csw_area.body_entered.connect(func(b: Node2D) -> void:
+		if csw_state["revealed"] and not csw_state["done"] and b is Player and not b.is_dead:
+			csw_state["done"] = true
+			csw_sp.modulate = Color(0.5, 1.4, 0.7, 0.85)
+			AudioManager.play_sfx("pickup")
+			GameState.request_glitch(0.5, 0.25)
+			folder["unlock"].call()
+			GameState.push_log("C4 第二个开关（青色）激活！最终核心出口文件夹已解锁！")
 	)
-	# Cyan switch (layer_08)
-	_make_touch_switch(dir + "layer_08.png", 380, 537, 442, 603, func() -> void:
-		cyan_sp.visible = true
-		for cs in cyan_cols:
-			cs.set_deferred("disabled", false)
-		for pv in cyan_viruses:
-			pv.set_revealed(true)
-		folder["unlock"].call()
-		GameState.push_log("C4 青色开关激活！左侧通道与最终核心入口已解锁！")
+	stage.add_child(csw_area)
+
+	# First switch (Green switch, layer_07, shifted down with middle group MY!)
+	var gsw_sp := _add_full_sprite(stage, dir + "layer_07.png")
+	gsw_sp.position += mid_shift
+	var gsw_rect := _psd_rect_to_stage(593 + RX, 563 + MY, 659 + RX, 625 + MY)
+	var gsw_area := Area2D.new()
+	gsw_area.position = gsw_rect.get_center()
+	var gsw_sh := CollisionShape2D.new()
+	var gsw_rc := RectangleShape2D.new()
+	gsw_rc.size = gsw_rect.size + Vector2(16, 16)
+	gsw_sh.shape = gsw_rc
+	gsw_area.add_child(gsw_sh)
+	var gsw_done := {"val": false}
+	gsw_area.body_entered.connect(func(b: Node2D) -> void:
+		if not gsw_done["val"] and b is Player and not b.is_dead:
+			gsw_done["val"] = true
+			gsw_sp.modulate = Color(0.5, 1.4, 0.7, 0.85)
+			AudioManager.play_sfx("pickup")
+			GameState.request_glitch(0.5, 0.25)
+			green_sp.visible = true
+			for cs in green_cols:
+				cs.set_deferred("disabled", false)
+			green_err.set_revealed(true)
+			cyan_root.visible = true
+			for cs in cyan_cols:
+				cs.set_deferred("disabled", false)
+			for pv in cyan_viruses:
+				pv.set_revealed(true)
+			csw_state["revealed"] = true
+			csw_sp.visible = true
+			GameState.push_log("C4 第一个开关激活！全部隐藏平台、巡逻病毒与第二个开关已浮现！")
 	)
+	stage.add_child(gsw_area)
 
 	var laser := ScanningLaser.new()
 	laser.min_x = -400.0
@@ -540,7 +640,7 @@ func _build_c4(_show_intro: bool) -> void:
 	laser.sweep_speed = 135.0
 	stage.add_child(laser)
 
-	_spawn_player_at(590, 785)
+	_spawn_player_at(590 + RX, 785 + RY)
 	_virus_active = true
 	GameState.set_objective("挑战 4/4（终极考验）：依次触发【绿色开关】与【青色开关】，突破所有阻碍直抵病毒核心！")
 
@@ -593,14 +693,13 @@ func _build_final(show_intro: bool = true) -> void:
 
 		magnet_list.append({"id": wid, "rect": wr, "powered": true, "panel": holder})
 
-	# 4 Patrolling Red-Black Viruses along the inner sides of the 4 walls (matching Lv.4 FINAL diagram!)
-	# Bottom virus starts at far right (t=0.95) so it NEVER spawn-kills the player!
+	# 4 Patrolling Red-Black Viruses flush-hugging the inner surfaces of the 4 XP bars (zero floating gap!)
 	var final_viruses: Array[PatrolVirus] = []
 	for vd in [
-		[330, 218, 694, 218, 110.0, 0.10],  # under top wall (starts far left)
-		[330, 804, 694, 804, 110.0, 0.95],  # above bottom wall (starts far right!)
-		[218, 330, 218, 694, 110.0, 0.90],  # right of left wall (starts bottom)
-		[804, 694, 804, 330, 110.0, 0.90],  # left of right wall (starts top)
+		[320, 198, 704, 198, 110.0, 0.10],  # flush under FIN_TOP (y=174)
+		[320, 826, 704, 826, 110.0, 0.95],  # flush on top of FIN_BOT (y=850)
+		[198, 320, 198, 704, 110.0, 0.90],  # flush against FIN_L right (x=174)
+		[826, 704, 826, 320, 110.0, 0.90],  # flush against FIN_R left (x=850)
 	]:
 		var pv := PatrolVirus.new()
 		pv.patrol_speed = vd[4]
@@ -650,7 +749,7 @@ func _build_final(show_intro: bool = true) -> void:
 	hsb.border_color = Color(1.0, 0.35, 0.38)
 	hp_badge.add_theme_stylebox_override("panel", hsb)
 	var core_lbl := Label.new()
-	core_lbl.text = "CORE HP: 3 / 3"
+	core_lbl.text = "CORE HP: 5 / 5"
 	core_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	core_lbl.add_theme_font_size_override("font_size", 18)
 	core_lbl.add_theme_color_override("font_color", Color.WHITE)
@@ -668,7 +767,7 @@ func _build_final(show_intro: bool = true) -> void:
 	aura.color = Color(1.0, 0.2, 0.28, 0.85)
 	core_root.add_child(aura)
 
-	var core_hp := {"val": 3, "invuln": false, "done": false}
+	var core_hp := {"val": 5, "invuln": false, "done": false}
 	var core_area := Area2D.new()
 	var csh := CollisionShape2D.new()
 	var crc := CircleShape2D.new()
@@ -687,10 +786,11 @@ func _build_final(show_intro: bool = true) -> void:
 			AudioManager.play_sfx("clear", 0.15)
 			GameState.request_glitch(0.85, 0.32)
 			if core_hp["val"] > 0:
-				core_sp.texture = tex_damaged
-				core_lbl.text = "CORE HP: %d / 3" % core_hp["val"]
+				if core_hp["val"] <= 3:
+					core_sp.texture = tex_damaged
+				core_lbl.text = "CORE HP: %d / 5" % core_hp["val"]
 				hsb.border_color = Color(1.0, 0.72, 0.22)
-				GameState.push_log("蓄力弹射贯穿病毒核心！剩余耐久：%d / 3" % core_hp["val"])
+				GameState.push_log("蓄力弹射贯穿病毒核心！剩余耐久：%d / 5" % core_hp["val"])
 				var ftw := core_sp.create_tween().set_loops(4)
 				ftw.tween_property(core_sp, "modulate", Color(2.0, 2.0, 2.0, 1.0), 0.08)
 				ftw.tween_property(core_sp, "modulate", Color.WHITE, 0.08)
@@ -729,7 +829,7 @@ func _build_final(show_intro: bool = true) -> void:
 	stage.add_child(mp)
 	player = mp
 
-	GameState.set_objective("最终核心战 (FINAL)：[SPACE] 手动旋转舞台，贴近青色墙体按住 [E] 吸附蓄力松手弹射（空中可 A/D 微调），穿透核心 3 次！")
+	GameState.set_objective("最终核心战 (FINAL)：[SPACE] 手动旋转舞台，贴近四周墙体按住 [E] 吸附蓄力松手弹射（空中可 A/D 微调），穿透核心 5 次！")
 	if show_intro:
 		mp.set_physics_frozen(true)
 		for pv in final_viruses:
@@ -740,6 +840,6 @@ func _build_final(show_intro: bool = true) -> void:
 					pv.set_physics_frozen(false)
 		, CONNECT_ONE_SHOT)
 		shell.show_dialogue([
-			{"speaker": "system", "text": "[新协议解锁：磁吸墙体 & 蓄力弹射]\n[SPACE] 手动顺时针旋转舞台；靠近四周青色墙体按住 [E] 吸附蓄力，松开 [E] 高速弹射（飞行中可用 A/D 微调方向）！"},
-			{"speaker": "panda", "text": "躲开巡逻病毒和四周红光，配合旋转与四面磁吸墙，蓄力弹射【穿透中央核心 3 次】彻底净化它！"}
+			{"speaker": "system", "text": "[新协议解锁：磁吸墙体 & 蓄力弹射]\n[SPACE] 手动顺时针旋转舞台；靠近四周墙体按住 [E] 吸附蓄力，松开 [E] 高速弹射（飞行中可用 A/D 微调方向）！"},
+			{"speaker": "panda", "text": "躲开巡逻病毒和四周红光，配合旋转与四面磁吸墙，蓄力弹射【穿透中央核心 5 次】彻底净化它！"}
 		])

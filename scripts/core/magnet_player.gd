@@ -43,6 +43,7 @@ var _overload_timer: float = 0.0
 var _ignore_magnet_id: String = ""
 var _ignore_timer: float = 0.0
 var _launch_grace_timer: float = 0.0
+var _launch_was_vertical: bool = false
 var _repel_cooldown: Dictionary = {}  # pad_id -> remaining seconds
 var _last_status: String = ""
 
@@ -378,8 +379,10 @@ func _process_attached(delta: float, space_held: bool) -> void:
 		else:
 			var spd := lerpf(v_min, v_max, _get_charge_ratio())
 			var stage_rot: float = (get_parent() as Node2D).rotation if get_parent() is Node2D else 0.0
+			var world_n := _attach_normal.rotated(stage_rot)
+			_launch_was_vertical = absf(world_n.x) < 0.35
 			position += _attach_normal * 4.0
-			velocity = _attach_normal.rotated(stage_rot) * spd
+			velocity = world_n * spd
 			state = MoveState.LAUNCHING
 			_launch_grace_timer = 0.12
 			if not _has_launched_once:
@@ -442,9 +445,9 @@ func _process_air_or_ground(delta: float) -> void:
 		if on_floor:
 			velocity.x = lerpf(velocity.x, dir * run_speed, 0.35)
 		elif absf(dir) > 0.1:
-			velocity.x = lerpf(velocity.x, dir * run_speed, 0.22)
+			velocity.x = lerpf(velocity.x, dir * run_speed, 0.18)
 		else:
-			velocity.x = lerpf(velocity.x, 0.0, 0.015)
+			velocity.x = lerpf(velocity.x, 0.0, 0.065)
 		if absf(dir) > 0.1:
 			_facing = 1 if dir > 0 else -1
 			sprite.flip_h = _facing > 0
@@ -457,12 +460,21 @@ func _process_air_or_ground(delta: float) -> void:
 			AudioManager.play_sfx("jump")
 		_emit_status("待机")
 	elif state == MoveState.LAUNCHING:
-		# Mid-air directional steering after launch (enabled for both Lv.4 FINAL & Lv.5!)
-		if absf(dir) > 0.1:
-			velocity.x += dir * run_speed * 4.2 * delta
-			velocity.x = clampf(velocity.x, -v_max * 1.15, v_max * 1.15)
-			_facing = 1 if dir > 0 else -1
-			sprite.flip_h = _facing > 0
+		# Balanced mid-air steering with smooth, natural inertia!
+		if _launch_was_vertical:
+			if absf(dir) > 0.1:
+				velocity.x = lerpf(velocity.x, dir * run_speed * 1.25, 0.18)
+				_facing = 1 if dir > 0 else -1
+				sprite.flip_h = _facing > 0
+			else:
+				velocity.x = lerpf(velocity.x, 0.0, 0.075)
+		else:
+			if absf(dir) > 0.1:
+				velocity.x = lerpf(velocity.x, dir * run_speed * 1.45, 0.075)
+				_facing = 1 if dir > 0 else -1
+				sprite.flip_h = _facing > 0
+			else:
+				velocity.x = lerpf(velocity.x, 0.0, 0.01)
 
 	move_and_slide()
 

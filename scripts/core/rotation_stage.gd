@@ -9,9 +9,15 @@ signal rotation_finished(current_steps: int)
 
 var rotation_steps: int = 0
 var is_rotating: bool = false
+var _rotate_buffer: float = 0.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _rotate_buffer > 0.0:
+		_rotate_buffer = maxf(0.0, _rotate_buffer - delta)
+		if not is_rotating and allow_player_rotation:
+			_rotate_buffer = 0.0
+			rotate_clockwise()
 	if is_rotating:
 		_keep_upright_children()
 
@@ -19,9 +25,12 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not allow_player_rotation:
 		return
-	if event.is_action_pressed("rotate_cw") and not is_rotating:
+	if event.is_action_pressed("rotate_cw"):
 		get_viewport().set_input_as_handled()
-		rotate_clockwise()
+		if is_rotating:
+			_rotate_buffer = 0.14
+		else:
+			rotate_clockwise()
 
 
 func rotate_clockwise() -> void:
