@@ -3,11 +3,11 @@ extends Node2D
 const STAGE_SIZE := 960.0
 const PSD_SIZE := 1024.0
 const S := STAGE_SIZE / PSD_SIZE  # 0.9375
-const VIRUS_ROTATE_INTERVAL := 2.5
+const VIRUS_ROTATE_INTERVAL := 2.0
 
 var stage: RotationStage
 var shell: StageShell
-var player: Player
+var player: Node2D  # Player in C1-C4, MagnetPlayer in FINAL
 var current_room: String = "c1"  # "c1", "c2", "c3", "c4", "final"
 
 # Virus 2.5s forced rotation HUD & timer (player can also press Space to fight it!)
@@ -25,7 +25,7 @@ func _ready() -> void:
 
 	shell = StageShell.new()
 	shell.dialogue_finished.connect(func() -> void:
-		if is_instance_valid(player) and not player.is_dead:
+		if is_instance_valid(player) and not player.get("is_dead"):
 			player.set_physics_frozen(false)
 		if is_instance_valid(stage):
 			stage.allow_player_rotation = true
@@ -39,7 +39,9 @@ func _ready() -> void:
 	add_child(shell)
 
 	_build_virus_countdown_hud()
-	_load_challenge("c1", true)
+	var start_room := GameState.pending_sub_room if GameState.pending_sub_room in ["c1", "c2", "c3", "c4", "final"] else "c1"
+	GameState.pending_sub_room = ""
+	_load_challenge(start_room, true)
 
 
 func _build_virus_countdown_hud() -> void:
@@ -64,7 +66,7 @@ func _build_virus_countdown_hud() -> void:
 	_countdown_panel.add_child(hbox)
 
 	_countdown_label = Label.new()
-	_countdown_label.text = "⚠ 病毒强制旋转倒计时: 3.0s"
+	_countdown_label.text = "⚠ 病毒强制旋转倒计时: 2.0s"
 	_countdown_label.custom_minimum_size = Vector2(280, 0)
 	_countdown_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 	_countdown_label.add_theme_font_size_override("font_size", 18)
@@ -88,7 +90,7 @@ func _process(delta: float) -> void:
 		return
 	if not is_instance_valid(stage) or stage.is_rotating:
 		return
-	if is_instance_valid(player) and player.is_dead:
+	if is_instance_valid(player) and player.get("is_dead"):
 		return
 
 	_virus_timer -= delta
@@ -155,7 +157,7 @@ func _load_challenge(room_id: String, show_intro: bool) -> void:
 	stage.position = Vector2(960, 540)
 	stage.rotation = 0.0
 	stage.rotation_steps = 0
-	stage.allow_player_rotation = not show_intro  # Player CAN press Space to counter-rotate against the virus!
+	stage.allow_player_rotation = not show_intro  # Player CAN press Space to rotate in C1-C4 & FINAL!
 	shell.set_rotation_angle(0)
 	stage.rotation_finished.connect(func(steps: int) -> void:
 		shell.set_rotation_angle(steps)
@@ -180,7 +182,7 @@ func _load_challenge(room_id: String, show_intro: bool) -> void:
 		"c4":
 			_build_c4(show_intro)
 		"final":
-			_build_final()
+			_build_final(show_intro)
 
 
 func _add_red_border_killzones() -> void:
@@ -200,7 +202,7 @@ func _add_red_border_killzones() -> void:
 		sh.shape = rc
 		area.add_child(sh)
 		area.body_entered.connect(func(b: Node2D) -> void:
-			if b is Player and not b.is_dead:
+			if (b is Player or b is MagnetPlayer) and not b.get("is_dead"):
 				b.die()
 		)
 		stage.add_child(area)
@@ -369,9 +371,14 @@ func _build_c2(_show_intro: bool) -> void:
 		GameState.push_log("C2 蓝色开关已触发！底部文件夹已解锁！")
 	)
 
-	_spawn_player_at(435, 595)
+	# Start C2 rotated 180° so the top black/XP bar [407, 83, 606, 128] is the bottom spawn platform!
+	stage.rotation = PI
+	stage.rotation_steps = 2
+	shell.set_rotation_angle(2)
+	_spawn_player_at(506, 162)
+	player.rotation = -stage.rotation
 	_virus_active = true
-	GameState.set_objective("挑战 2/4：把握【Error 受污染平台】1.2 秒消失时机，触碰蓝色开关进入下一挑战")
+	GameState.set_objective("挑战 2/4：把握【Error 受污染平台】3 秒消失时机，触碰蓝色开关解锁文件夹")
 
 
 # ==============================================================================
@@ -539,87 +546,200 @@ func _build_c4(_show_intro: bool) -> void:
 
 
 # ==============================================================================
-# FINAL: 3-Stage Virus Core Purification (Red -> Flashing -> Purified Green)
+# FINAL: 解锁磁吸墙体 + 蓄力弹射穿透病毒核心 3 次（对照 GDD Lv.4 FINAL 图）
 # ==============================================================================
-func _build_final() -> void:
+func _build_final(show_intro: bool = true) -> void:
 	_add_full_sprite(stage, "res://assets/levels/lv4_c1/final_bg.png")
+	_add_full_sprite(stage, "res://assets/levels/lv4_c1/layer_08.png")
+	_add_red_border_killzones()
 
-	# Central 3-stage Virus Core
+	var solid_rects: Array[Rect2] = []
+	var one_way_rects: Array[Rect2] = []
+	var magnet_list: Array[Dictionary] = []
+
+	# 4 Magnet Walls surrounding the central CORE using 9-Slice XP Blue Title-Bar (ZERO button stretch!)
+	var xp_bar_tex: Texture2D = load("res://assets/levels/lv4_c1/xp_bar.png")
+	var wall_specs := [
+		["FIN_TOP", _psd_rect_to_stage(286, 126, 738, 174), false],
+		["FIN_BOT", _psd_rect_to_stage(286, 850, 738, 898), false],
+		["FIN_L",   _psd_rect_to_stage(126, 286, 174, 738), true],
+		["FIN_R",   _psd_rect_to_stage(850, 286, 898, 738), true],
+	]
+	for ws in wall_specs:
+		var wid: String = ws[0]
+		var wr: Rect2 = ws[1]
+		var is_vert: bool = ws[2]
+		_add_collider(stage, wr.get_center(), wr.size)
+		one_way_rects.append(wr)
+
+		var holder := Node2D.new()
+		holder.position = wr.get_center()
+		if is_vert:
+			holder.rotation = PI * 0.5
+		var np := NinePatchRect.new()
+		np.texture = xp_bar_tex
+		var bar_len := wr.size.y if is_vert else wr.size.x
+		var bar_h := wr.size.x if is_vert else wr.size.y
+		np.position = Vector2(-bar_len * 0.5, -bar_h * 0.5)
+		np.size = Vector2(bar_len, bar_h)
+		# Keep right-side [_][□][X] buttons 100% 1:1 unstretched; only stretch the smooth blue bar!
+		np.patch_margin_left = 10
+		np.patch_margin_top = 6
+		np.patch_margin_right = 112
+		np.patch_margin_bottom = 6
+		np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		holder.add_child(np)
+		stage.add_child(holder)
+
+		magnet_list.append({"id": wid, "rect": wr, "powered": true, "panel": holder})
+
+	# 4 Patrolling Red-Black Viruses along the inner sides of the 4 walls (matching Lv.4 FINAL diagram!)
+	# Bottom virus starts at far right (t=0.95) so it NEVER spawn-kills the player!
+	var final_viruses: Array[PatrolVirus] = []
+	for vd in [
+		[330, 218, 694, 218, 110.0, 0.10],  # under top wall (starts far left)
+		[330, 804, 694, 804, 110.0, 0.95],  # above bottom wall (starts far right!)
+		[218, 330, 218, 694, 110.0, 0.90],  # right of left wall (starts bottom)
+		[804, 694, 804, 330, 110.0, 0.90],  # left of right wall (starts top)
+	]:
+		var pv := PatrolVirus.new()
+		pv.patrol_speed = vd[4]
+		var pa := _psd_rect_to_stage(vd[0], vd[1], vd[0] + 8, vd[1] + 8).get_center()
+		var pb := _psd_rect_to_stage(vd[2], vd[3], vd[2] + 8, vd[3] + 8).get_center()
+		pv.setup(
+			load("res://assets/levels/lv4_c1/enemy_top.png"),
+			0.75,
+			pa,
+			pb,
+			Vector2(42, 42)
+		)
+		pv._t = vd[5]
+		pv.position = pa.lerp(pb, vd[5])
+		stage.add_child(pv)
+		final_viruses.append(pv)
+
+	# Central 3-State Virus Core using REAL GDD art assets (core_infected -> core_damaged -> core_purified)!
+	var tex_infected: Texture2D = load("res://assets/levels/lv4_c1/core_infected.png")
+	var tex_damaged: Texture2D = load("res://assets/levels/lv4_c1/core_damaged.png")
+	var tex_purified: Texture2D = load("res://assets/levels/lv4_c1/core_purified.png")
+
 	var core_root := Node2D.new()
-	core_root.position = Vector2(0, 120)
+	core_root.position = Vector2.ZERO
+	core_root.add_to_group("keep_upright")  # Core & HP badge always stay upright when stage rotates!
 	stage.add_child(core_root)
 
-	var outer_ring := ColorRect.new()
-	outer_ring.position = Vector2(-115, -115)
-	outer_ring.size = Vector2(230, 230)
-	outer_ring.color = Color(1.0, 0.14, 0.22, 0.28)
-	core_root.add_child(outer_ring)
+	var core_sp := Sprite2D.new()
+	core_sp.texture = tex_infected
+	var core_sc := 240.0 / maxf(tex_infected.get_width(), 1.0)
+	core_sp.scale = Vector2(core_sc, core_sc)
+	core_root.add_child(core_sp)
 
-	var core_box := ColorRect.new()
-	core_box.position = Vector2(-78, -78)
-	core_box.size = Vector2(156, 156)
-	core_box.color = Color(0.95, 0.12, 0.2, 0.95)
-	core_root.add_child(core_box)
+	var ctw := core_sp.create_tween().set_loops()
+	ctw.tween_property(core_sp, "scale", Vector2(core_sc * 1.05, core_sc * 1.05), 0.6).set_trans(Tween.TRANS_SINE)
+	ctw.tween_property(core_sp, "scale", Vector2(core_sc * 0.97, core_sc * 0.97), 0.6).set_trans(Tween.TRANS_SINE)
 
+	var hp_badge := PanelContainer.new()
+	hp_badge.position = Vector2(-72, 118)
+	hp_badge.size = Vector2(144, 34)
+	var hsb := StyleBoxFlat.new()
+	hsb.bg_color = Color(0.08, 0.04, 0.08, 0.88)
+	hsb.border_width_left = 2
+	hsb.border_width_top = 2
+	hsb.border_width_right = 2
+	hsb.border_width_bottom = 2
+	hsb.border_color = Color(1.0, 0.35, 0.38)
+	hp_badge.add_theme_stylebox_override("panel", hsb)
 	var core_lbl := Label.new()
-	core_lbl.text = "VIRUS\nCORE\n[HP: 3/3]"
+	core_lbl.text = "CORE HP: 3 / 3"
 	core_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	core_lbl.position = Vector2(-74, -46)
-	core_lbl.size = Vector2(148, 100)
-	core_lbl.add_theme_font_size_override("font_size", 24)
+	core_lbl.add_theme_font_size_override("font_size", 18)
 	core_lbl.add_theme_color_override("font_color", Color.WHITE)
-	core_root.add_child(core_lbl)
+	hp_badge.add_child(core_lbl)
+	core_root.add_child(hp_badge)
 
 	var aura := CPUParticles2D.new()
-	aura.amount = 28
+	aura.amount = 24
 	aura.lifetime = 0.8
 	aura.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-	aura.emission_sphere_radius = 95.0
+	aura.emission_sphere_radius = 108.0
 	aura.gravity = Vector2(0, -30)
-	aura.scale_amount_min = 5.0
-	aura.scale_amount_max = 9.0
-	aura.color = Color(1.0, 0.2, 0.28, 0.9)
+	aura.scale_amount_min = 4.0
+	aura.scale_amount_max = 8.0
+	aura.color = Color(1.0, 0.2, 0.28, 0.85)
 	core_root.add_child(aura)
 
-	var hp := {"val": 3}
-	var core_btn := InteractiveMechanism.new()
-	core_btn.position = Vector2.ZERO
+	var core_hp := {"val": 3, "invuln": false, "done": false}
+	var core_area := Area2D.new()
 	var csh := CollisionShape2D.new()
-	var crc := RectangleShape2D.new()
-	crc.size = Vector2(230, 230)
+	var crc := CircleShape2D.new()
+	crc.radius = 112.0
 	csh.shape = crc
-	core_btn.add_child(csh)
-	core_btn.interacted.connect(func(_p: Node) -> void:
-		if hp["val"] <= 0:
+	core_area.add_child(csh)
+	core_area.body_entered.connect(func(b: Node2D) -> void:
+		if core_hp["done"] or core_hp["invuln"]:
 			return
-		hp["val"] -= 1
-		GameState.request_glitch(0.85, 0.3)
-		if hp["val"] > 0:
-			AudioManager.play_sfx("death")
-			core_box.color = Color(1.0, 0.55, 0.2, 0.95)
-			core_lbl.text = "PURIFYING!\n[HP: %d/3]" % hp["val"]
-			GameState.push_log("病毒核心受击闪烁！继续按 [E] 彻底净化！（剩余 %d 次）" % hp["val"])
-			var tw := create_tween()
-			tw.tween_property(core_box, "color", Color(0.95, 0.12, 0.2, 0.95), 0.25)
-		else:
-			core_btn.enabled = false
-			AudioManager.play_sfx("clear")
-			SaveManager.unlock_level(5)
-			core_box.color = Color(0.18, 0.95, 0.45, 0.98)
-			outer_ring.color = Color(0.2, 1.0, 0.55, 0.35)
-			aura.color = Color(0.25, 1.0, 0.55, 0.95)
-			core_lbl.text = "CORE\nPURIFIED!\n[100%]"
-			GameState.push_log("病毒核心已彻底净化！Lv.4 通关！")
-			shell.dialogue_finished.connect(func() -> void:
-				get_tree().change_scene_to_file("res://scenes/levels/level_5.tscn")
-			, CONNECT_ONE_SHOT)
-			shell.show_dialogue([
-				{"speaker": "system", "text": "[病毒核心已清除] 强制旋转劫持解除！正在前往系统隔离区（Lv.5）……"},
-				{"speaker": "panda", "text": "病毒核心已经被我净化了！最后一关，清理残留文件、恢复管理员权限并完成身份认证！"}
-			])
+		if b is MagnetPlayer and not b.is_dead:
+			if b.state != MagnetPlayer.MoveState.LAUNCHING:
+				GameState.push_log("提示：贴近四周青色墙体按住 [E] 蓄力，松手【弹射穿过核心】才能造成伤害！")
+				return
+			core_hp["invuln"] = true
+			core_hp["val"] -= 1
+			AudioManager.play_sfx("clear", 0.15)
+			GameState.request_glitch(0.85, 0.32)
+			if core_hp["val"] > 0:
+				core_sp.texture = tex_damaged
+				core_lbl.text = "CORE HP: %d / 3" % core_hp["val"]
+				hsb.border_color = Color(1.0, 0.72, 0.22)
+				GameState.push_log("蓄力弹射贯穿病毒核心！剩余耐久：%d / 3" % core_hp["val"])
+				var ftw := core_sp.create_tween().set_loops(4)
+				ftw.tween_property(core_sp, "modulate", Color(2.0, 2.0, 2.0, 1.0), 0.08)
+				ftw.tween_property(core_sp, "modulate", Color.WHITE, 0.08)
+				await get_tree().create_timer(0.65).timeout
+				core_hp["invuln"] = false
+			else:
+				core_hp["done"] = true
+				SaveManager.unlock_level(5)
+				core_sp.texture = tex_purified
+				hsb.border_color = Color(0.25, 1.0, 0.55)
+				aura.color = Color(0.25, 1.0, 0.55, 0.95)
+				core_lbl.text = "PURIFIED! 100%"
+				b.set_physics_frozen(true)
+				GameState.push_log("病毒核心彻底净化！空间翻转场正在瓦解，前往第五关……")
+				shell.dialogue_finished.connect(func() -> void:
+					GameState.play_datamosh_transition("res://scenes/levels/level_5.tscn")
+				, CONNECT_ONE_SHOT)
+				shell.show_dialogue([
+					{"speaker": "system", "text": "[病毒核心已清除 // CORE PURIFIED]\n强制旋转劫持解除！系统隔离区入口已开启！"},
+					{"speaker": "panda", "text": "刚刚觉醒的【磁吸墙体 + 蓄力弹射】太强了！\n带着这套磁吸协议杀进最后一关，清理残留文件、恢复管理员权限并完成身份认证！"}
+				])
 	)
-	core_root.add_child(core_btn)
+	core_root.add_child(core_area)
 
-	_spawn_player_at(240, 880)
-	GameState.set_objective("最终净化：靠近中央红色【病毒核心 (CORE)】连按 3 次 [E] 彻底净化病毒！")
-	GameState.push_log("抵达病毒核心室！强制旋转已停止，靠近核心按 [E] 发起净化！")
+	# Spawn MagnetPlayer safely on left-center of bottom Magnet Wall (far from right-corner virus!)
+	var mp := MagnetPlayer.new()
+	mp.configure_grid(STAGE_SIZE / 34.0)
+	mp.attach_action = "interact"  # Space = manual 90° rotate, E = wall attach & charge launch!
+	mp.position = _psd_rect_to_stage(418, 780, 442, 810).get_center()
+	mp.set_level_geometry(magnet_list, one_way_rects, solid_rects)
+	mp.died.connect(func() -> void:
+		GameState.push_log("[核心反击] 熊猫卫士受损！正在重置最终核心战...")
+		await get_tree().create_timer(0.50).timeout
+		_load_challenge("final", false)
+	)
+	stage.add_child(mp)
+	player = mp
+
+	GameState.set_objective("最终核心战 (FINAL)：[SPACE] 手动旋转舞台，贴近青色墙体按住 [E] 吸附蓄力松手弹射（空中可 A/D 微调），穿透核心 3 次！")
+	if show_intro:
+		mp.set_physics_frozen(true)
+		for pv in final_viruses:
+			pv.set_physics_frozen(true)
+		shell.dialogue_finished.connect(func() -> void:
+			for pv in final_viruses:
+				if is_instance_valid(pv):
+					pv.set_physics_frozen(false)
+		, CONNECT_ONE_SHOT)
+		shell.show_dialogue([
+			{"speaker": "system", "text": "[新协议解锁：磁吸墙体 & 蓄力弹射]\n[SPACE] 手动顺时针旋转舞台；靠近四周青色墙体按住 [E] 吸附蓄力，松开 [E] 高速弹射（飞行中可用 A/D 微调方向）！"},
+			{"speaker": "panda", "text": "躲开巡逻病毒和四周红光，配合旋转与四面磁吸墙，蓄力弹射【穿透中央核心 3 次】彻底净化它！"}
+		])

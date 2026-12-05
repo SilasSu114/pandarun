@@ -20,6 +20,7 @@ var _nearby_interactables: Array[Node] = []
 var _nearby_movables: Array[MovableObject] = []
 var _nearby_solids: Array[StaticBody2D] = []
 var _grabbed_object: MovableObject = null
+var _grab_offset_x: float = 0.0
 var _is_clinging: bool = false
 var _facing: int = 1
 var _base_sprite_scale := Vector2(0.30, 0.30)
@@ -137,8 +138,6 @@ func _build_interact_zone() -> void:
 	zone.body_exited.connect(func(body: Node2D) -> void:
 		if body is MovableObject:
 			_nearby_movables.erase(body)
-			if _grabbed_object == body:
-				_release_grab()
 	)
 	add_child(zone)
 
@@ -185,6 +184,7 @@ func die() -> void:
 
 func _release_grab() -> void:
 	if is_instance_valid(_grabbed_object):
+		remove_collision_exception_with(_grabbed_object)
 		_grabbed_object.set_grabbed(false)
 	_grabbed_object = null
 
@@ -215,6 +215,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mov:
 			get_viewport().set_input_as_handled()
 			_grabbed_object = mov
+			_grab_offset_x = mov.global_position.x - global_position.x
+			add_collision_exception_with(_grabbed_object)
 			_grabbed_object.set_grabbed(true)
 			AudioManager.play_sfx("ui_click")
 	elif event.is_action_released("interact"):
@@ -284,11 +286,18 @@ func _physics_process(delta: float) -> void:
 		_facing = 1 if dir > 0 else -1
 		sprite.flip_h = _facing > 0
 
+	var pushing_box := false
+	var box_vx := 0.0
 	if _grabbed_object != null:
-		if not is_instance_valid(_grabbed_object) or not Input.is_action_pressed("interact") or absf(global_position.y - _grabbed_object.global_position.y) >= 36.0:
+		var dy := absf(global_position.y - _grabbed_object.global_position.y)
+		var dx := absf(global_position.x - _grabbed_object.global_position.x)
+		if not is_instance_valid(_grabbed_object) or not Input.is_action_pressed("interact") or dy >= 42.0 or dx > 115.0:
 			_release_grab()
 		else:
-			_grabbed_object.velocity.x = velocity.x
+			var target_x := global_position.x + _grab_offset_x
+			var corr := clampf(target_x - _grabbed_object.global_position.x, -36.0, 36.0) * 6.0
+			box_vx = velocity.x + corr
+			pushing_box = (velocity.x * _grab_offset_x) > 0.0
 
 	if _jump_buffer_timer > 0.0 and _grabbed_object == null and not pinned:
 		if _coyote_timer > 0.0:
@@ -307,7 +316,26 @@ func _physics_process(delta: float) -> void:
 			_emit_dust()
 			AudioManager.play_sfx("jump", 0.02)
 
-	move_and_slide()
+	# With collision exception active between player & grabbed box:
+	# 1. Move box first when pushing; if box hits a wall, stop player cleanly at exact grab offset (zero stutter!).
+	# 2. Move player first when pulling, then smoothly pull box along!
+	if _grabbed_object != null and pushing_box:
+		var box_before_x := _grabbed_object.global_position.x
+		_grabbed_object.drive_grabbed_step(delta, velocity.x)
+		var box_dx := _grabbed_object.global_position.x - box_before_x
+		if absf(velocity.x) > 5.0 and absf(box_dx) < 0.05:
+			velocity.x = 0.0
+		move_and_slide()
+		# Keep player cleanly behind the box if box stopped against a wall
+		if _grab_offset_x > 0.0:
+			global_position.x = minf(global_position.x, _grabbed_object.global_position.x - _grab_offset_x)
+		elif _grab_offset_x < 0.0:
+			global_position.x = maxf(global_position.x, _grabbed_object.global_position.x - _grab_offset_x)
+	elif _grabbed_object != null:
+		move_and_slide()
+		_grabbed_object.drive_grabbed_step(delta, box_vx)
+	else:
+		move_and_slide()
 	_update_animation()
 
 	var inter := _get_nearest_interactable()

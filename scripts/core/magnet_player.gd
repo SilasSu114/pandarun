@@ -18,6 +18,7 @@ var charge_min_s: float = 0.15
 var charge_full_s: float = 0.80
 var attach_range: float = 12.0
 var half_ext: float = 12.0
+var attach_action: String = "interact"  # Unified [E] hold-to-attach & release-to-launch across Lv.4 FINAL & Lv.5!
 
 var state: int = MoveState.FREE
 var is_dead: bool = false
@@ -74,6 +75,8 @@ func set_level_geometry(magnets: Array[Dictionary], one_ways: Array[Rect2], soli
 
 
 func _ready() -> void:
+	add_to_group("stage_dynamic")
+	add_to_group("keep_upright")
 	up_direction = Vector2.UP
 	platform_floor_layers = 0
 	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
@@ -185,6 +188,12 @@ func set_physics_frozen(frozen: bool) -> void:
 	_frozen = frozen
 	if frozen:
 		velocity = Vector2.ZERO
+		if state == MoveState.ATTACHED:
+			state = MoveState.FREE
+			_attached_magnet = {}
+			_charge_time = 0.0
+			if is_instance_valid(sprite):
+				sprite.modulate = Color.WHITE
 
 
 func die() -> void:
@@ -225,7 +234,7 @@ func _physics_process(delta: float) -> void:
 	for pid in _repel_cooldown.keys():
 		_repel_cooldown[pid] = maxf(0.0, float(_repel_cooldown[pid]) - delta)
 
-	var space_held := Input.is_action_pressed("rotate_cw")
+	var space_held := Input.is_action_pressed(attach_action)
 
 	if state == MoveState.ATTACHED:
 		_process_attached(delta, space_held)
@@ -247,6 +256,15 @@ func _try_attach_magnet() -> bool:
 	var best_snap := Vector2.ZERO
 	var best_dist := INF
 
+	var is_snap_valid := func(snap: Vector2) -> bool:
+		if absf(snap.x) > 446.0 or absf(snap.y) > 446.0:
+			return false
+		var p_box := Rect2(snap - Vector2(half_ext * 0.7, half_ext * 0.7), Vector2(half_ext * 1.4, half_ext * 1.4))
+		for sr in _solid_rects:
+			if p_box.intersects(sr):
+				return false
+		return true
+
 	for m in _magnets:
 		if not m["powered"]:
 			continue
@@ -258,29 +276,42 @@ func _try_attach_magnet() -> bool:
 		# Top face (normal UP)
 		if position.x >= r.position.x - edge_pad and position.x <= r.end.x + edge_pad:
 			var d_top := absf((position.y + half_ext) - r.position.y)
-			if d_top <= attach_range and d_top < best_dist:
+			var snap_top := Vector2(clampf(position.x, r.position.x + 4.0, r.end.x - 4.0), r.position.y - half_ext)
+			if d_top <= attach_range and d_top < best_dist and is_snap_valid.call(snap_top):
 				best_dist = d_top
 				best_mag = m
 				best_normal = Vector2.UP
-				best_snap = Vector2(clampf(position.x, r.position.x + 4.0, r.end.x - 4.0), r.position.y - half_ext)
+				best_snap = snap_top
+
+		# Bottom face (normal DOWN — blocked on floor magnets by is_snap_valid!)
+		if position.x >= r.position.x - edge_pad and position.x <= r.end.x + edge_pad:
+			var d_bot := absf((position.y - half_ext) - r.end.y)
+			var snap_bot := Vector2(clampf(position.x, r.position.x + 4.0, r.end.x - 4.0), r.end.y + half_ext)
+			if d_bot <= attach_range and d_bot < best_dist and is_snap_valid.call(snap_bot):
+				best_dist = d_bot
+				best_mag = m
+				best_normal = Vector2.DOWN
+				best_snap = snap_bot
 
 		# Right face (normal RIGHT)
 		if position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
 			var d_right := absf((position.x - half_ext) - r.end.x)
-			if d_right <= attach_range and d_right < best_dist:
+			var snap_right := Vector2(r.end.x + half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
+			if d_right <= attach_range and d_right < best_dist and is_snap_valid.call(snap_right):
 				best_dist = d_right
 				best_mag = m
 				best_normal = Vector2.RIGHT
-				best_snap = Vector2(r.end.x + half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
+				best_snap = snap_right
 
 		# Left face (normal LEFT)
 		if position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
 			var d_left := absf((position.x + half_ext) - r.position.x)
-			if d_left <= attach_range and d_left < best_dist:
+			var snap_left := Vector2(r.position.x - half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
+			if d_left <= attach_range and d_left < best_dist and is_snap_valid.call(snap_left):
 				best_dist = d_left
 				best_mag = m
 				best_normal = Vector2.LEFT
-				best_snap = Vector2(r.position.x - half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
+				best_snap = snap_left
 
 	if best_mag.is_empty():
 		return false
@@ -346,8 +377,9 @@ func _process_attached(delta: float, space_held: bool) -> void:
 			_emit_status("待机")
 		else:
 			var spd := lerpf(v_min, v_max, _get_charge_ratio())
+			var stage_rot: float = (get_parent() as Node2D).rotation if get_parent() is Node2D else 0.0
 			position += _attach_normal * 4.0
-			velocity = _attach_normal * spd
+			velocity = _attach_normal.rotated(stage_rot) * spd
 			state = MoveState.LAUNCHING
 			_launch_grace_timer = 0.12
 			if not _has_launched_once:
@@ -405,12 +437,12 @@ func _process_air_or_ground(delta: float) -> void:
 	if _jump_buffer_timer > 0.0:
 		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 
+	var dir := Input.get_axis("move_left", "move_right")
 	if state == MoveState.FREE:
-		var dir := Input.get_axis("move_left", "move_right")
 		if on_floor:
 			velocity.x = lerpf(velocity.x, dir * run_speed, 0.35)
 		elif absf(dir) > 0.1:
-			velocity.x = lerpf(velocity.x, dir * run_speed, 0.18)
+			velocity.x = lerpf(velocity.x, dir * run_speed, 0.22)
 		else:
 			velocity.x = lerpf(velocity.x, 0.0, 0.015)
 		if absf(dir) > 0.1:
@@ -424,6 +456,13 @@ func _process_air_or_ground(delta: float) -> void:
 			_emit_dust()
 			AudioManager.play_sfx("jump")
 		_emit_status("待机")
+	elif state == MoveState.LAUNCHING:
+		# Mid-air directional steering after launch (enabled for both Lv.4 FINAL & Lv.5!)
+		if absf(dir) > 0.1:
+			velocity.x += dir * run_speed * 4.2 * delta
+			velocity.x = clampf(velocity.x, -v_max * 1.15, v_max * 1.15)
+			_facing = 1 if dir > 0 else -1
+			sprite.flip_h = _facing > 0
 
 	move_and_slide()
 
@@ -467,18 +506,20 @@ func _draw_magnet_overlay() -> void:
 		var ocol := Color(1.0, 0.55, 0.12) if rem > 0.35 else Color(1.0, 0.15, 0.15)
 		overlay_drawer.draw_rect(Rect2(ob_pos, Vector2(bar_w * rem, 6)), ocol)
 
-	# 2. Real-time Ballistic Prediction Arc (supports 2nd-stage Repel Pad pinball bounce preview!)
+	# 2. Real-time Ballistic Prediction Arc (supports rotated stages & 2nd-stage Repel Pad bounce!)
 	if not charging:
 		return
+	var stage_rot: float = (get_parent() as Node2D).rotation if get_parent() is Node2D else 0.0
 	var sim_pos := position
-	var sim_vel := _attach_normal * lerpf(v_min, v_max, ratio)
+	var sim_vel_w := _attach_normal.rotated(stage_rot) * lerpf(v_min, v_max, ratio)
 	var dt := 0.024
 	var bounced_once := false
 	var cur_mag_id: String = _attached_magnet.get("id", "")
 	for step in range(64):
 		var prev_pos := sim_pos
-		sim_vel.y = minf(sim_vel.y + gravity * dt, max_fall)
-		sim_pos += sim_vel * dt
+		sim_vel_w.y = minf(sim_vel_w.y + gravity * dt, max_fall)
+		sim_pos += sim_vel_w.rotated(-stage_rot) * dt
+		var draw_pt := (sim_pos - position).rotated(stage_rot)
 
 		# Check Repel Pad bounce!
 		if not bounced_once:
@@ -487,8 +528,8 @@ func _draw_magnet_overlay() -> void:
 				if r.has_point(sim_pos):
 					bounced_once = true
 					var n: Vector2 = pad["normal"]
-					sim_vel = n * (float(pad["speed_cells"]) * cell_size) + Vector2(0.0, -float(pad.get("lift_cells", 0.0)) * cell_size)
-					overlay_drawer.draw_circle(sim_pos - position, 7.0, Color(0.95, 0.25, 1.0, 0.95))
+					sim_vel_w = n.rotated(stage_rot) * (float(pad["speed_cells"]) * cell_size) + Vector2(0.0, -float(pad.get("lift_cells", 0.0)) * cell_size)
+					overlay_drawer.draw_circle(draw_pt, 7.0, Color(0.95, 0.25, 1.0, 0.95))
 					break
 
 		# Check catching another powered magnet
@@ -498,20 +539,20 @@ func _draw_magnet_overlay() -> void:
 				continue
 			var r: Rect2 = m["rect"].grow(half_ext + attach_range * 0.65)
 			if r.has_point(sim_pos):
-				overlay_drawer.draw_circle(sim_pos - position, 7.5, Color(0.15, 1.0, 1.0, 0.95))
-				overlay_drawer.draw_arc(sim_pos - position, 11.0, 0, TAU, 16, Color.WHITE, 2.0)
+				overlay_drawer.draw_circle(draw_pt, 7.5, Color(0.15, 1.0, 1.0, 0.95))
+				overlay_drawer.draw_arc(draw_pt, 11.0, 0, TAU, 16, Color.WHITE, 2.0)
 				caught_mag = true
 				break
 		if caught_mag:
 			break
 
-		if sim_vel.y > 0.0:
+		if sim_vel_w.y > 0.0 and is_zero_approx(stage_rot):
 			var landed := false
 			for ow in _one_way_rects:
 				if sim_pos.x >= ow.position.x and sim_pos.x <= ow.end.x:
 					if (prev_pos.y + half_ext) <= ow.position.y + 4.0 and (sim_pos.y + half_ext) >= ow.position.y:
 						var land_pt := Vector2(sim_pos.x, ow.position.y - half_ext)
-						overlay_drawer.draw_circle(land_pt - position, 5.5, Color(0.35, 1.0, 0.6, 0.9))
+						overlay_drawer.draw_circle((land_pt - position).rotated(stage_rot), 5.5, Color(0.35, 1.0, 0.6, 0.9))
 						landed = true
 						break
 			if landed:
@@ -528,7 +569,7 @@ func _draw_magnet_overlay() -> void:
 		if step % 2 == 0:
 			var alpha := lerpf(0.92, 0.25, float(step) / 64.0)
 			var dot_col := Color(0.95, 0.45, 1.0, alpha) if bounced_once else Color(0.45, 0.96, 1.0, alpha)
-			overlay_drawer.draw_circle(sim_pos - position, 3.2, dot_col)
+			overlay_drawer.draw_circle(draw_pt, 3.2, dot_col)
 
 
 func _emit_dust() -> void:

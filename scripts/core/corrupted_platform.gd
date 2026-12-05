@@ -1,7 +1,7 @@
 class_name CorruptedPlatform
 extends StaticBody2D
 
-@export var warn_duration: float = 1.2
+@export var warn_duration: float = 3.0
 @export var respawn_duration: float = 2.0
 
 var _sprite: Sprite2D

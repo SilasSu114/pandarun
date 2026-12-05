@@ -95,20 +95,20 @@ func _build_hud() -> void:
 	_status_badge = Label.new()
 	_status_badge.text = "● STATUS: ACTIVE (LV.%02d)" % GameState.current_level
 	_status_badge.add_theme_color_override("font_color", Y2KTheme.NEON_GREEN)
-	_status_badge.add_theme_font_size_override("font_size", 18)
+	_status_badge.add_theme_font_size_override("font_size", 22)
 	tbox.add_child(_status_badge)
 
 	_angle_label = Label.new()
 	_angle_label.text = "GRAVITY ANGLE: 0°  [CW 90° READY]"
 	_angle_label.add_theme_color_override("font_color", Y2KTheme.NEON_CYAN)
-	_angle_label.add_theme_font_size_override("font_size", 16)
+	_angle_label.add_theme_font_size_override("font_size", 19)
 	tbox.add_child(_angle_label)
 	lbox.add_child(term_card)
 
 	# Live Terminal Log (Left sidebar now dedicated cleanly to status + live log)
 	var log_hdr := Label.new()
 	log_hdr.text = "▸ 系统日志终端 (SYSTEM.LOG)"
-	log_hdr.add_theme_font_size_override("font_size", 17)
+	log_hdr.add_theme_font_size_override("font_size", 20)
 	log_hdr.add_theme_color_override("font_color", Y2KTheme.WIN_NAVY)
 	lbox.add_child(log_hdr)
 
@@ -119,6 +119,7 @@ func _build_hud() -> void:
 	_log_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log_label.scroll_following = true
 	_log_label.bbcode_enabled = true
+	_log_label.add_theme_font_size_override("normal_font_size", 20)
 	_log_label.text = "[color=#3dff8f]> BOOT: PANDA_GUARD v1.99\n> WARN: 签名库已过期\n> SYS: 已隔离至电路底层[/color]\n"
 	log_panel.add_child(_log_label)
 	lbox.add_child(log_panel)
@@ -426,7 +427,7 @@ func set_magnet_mode_hud(status_text: String, shards: int, total_shards: int) ->
 	if _angle_label:
 		_angle_label.text = "磁吸状态：%s  |  碎片：%d/%d" % [status_text, shards, total_shards]
 	if _space_help_label:
-		_space_help_label.text = "按住磁吸吸附 / 蓄力弹射"
+		_space_help_label.text = "（本关已改为按住 [E] 磁吸蓄力）"
 
 
 func toggle_pause() -> void:

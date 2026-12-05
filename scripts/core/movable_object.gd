@@ -46,10 +46,18 @@ func set_grabbed(grabbed: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _physics_frozen or is_grabbed:
+		return
+	if not is_on_floor():
+		velocity.y = minf(velocity.y + gravity * delta, 980.0)
+	velocity.x = 0.0
+	move_and_slide()
+
+
+func drive_grabbed_step(delta: float, vx: float) -> void:
 	if _physics_frozen:
 		return
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + gravity * delta, 980.0)
-	if not is_grabbed:
-		velocity.x = 0.0
+	velocity.x = vx
 	move_and_slide()

@@ -114,10 +114,37 @@ func _build_usb_cutscene_layer() -> void:
 	skip.position = Vector2(0, 960)
 	skip.size = Vector2(1920, 40)
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	skip.text = "正在执行 U 盘查杀协议...  [按 SPACE / ESC 跳过]"
+	skip.text = "正在执行 U 盘查杀协议...  [点击 × / 取消扫描 中止 | 按 SPACE 跳过]"
 	skip.add_theme_font_size_override("font_size", 22)
 	skip.add_theme_color_override("font_color", Color(0.4, 1.0, 0.65))
 	_usb_overlay.add_child(skip)
+
+	# Pixel-exact hotspots for top-right [×] and bottom-right [取消扫描] to abort game start!
+	var cancel_norm := StyleBoxEmpty.new()
+	var cancel_hov := Y2KTheme.make_nine_slice("focus_dots.png", 6.0, 0.0, 0.0, 0.0, 0.0)
+	var cancel_prs := StyleBoxFlat.new()
+	cancel_prs.bg_color = Color(0.0, 0.0, 0.0, 0.16)
+	for hs_rect in [
+		Rect2(Vector2(1360, 206), Vector2(66, 54)),   # Top-right [×]
+		Rect2(Vector2(1220, 757), Vector2(174, 58)),  # Bottom-right [取消扫描]
+	]:
+		var hs := Button.new()
+		hs.position = hs_rect.position
+		hs.size = hs_rect.size
+		hs.add_theme_stylebox_override("normal", cancel_norm)
+		hs.add_theme_stylebox_override("hover", cancel_hov)
+		hs.add_theme_stylebox_override("pressed", cancel_prs)
+		hs.add_theme_stylebox_override("focus", cancel_hov)
+		hs.pressed.connect(_cancel_usb_scan)
+		_usb_overlay.add_child(hs)
+
+
+func _cancel_usb_scan() -> void:
+	if not _usb_playing:
+		return
+	_usb_playing = false
+	_usb_overlay.visible = false
+	AudioManager.play_sfx("ui_click")
 
 
 func _build_crt_overlay() -> void:
@@ -162,7 +189,11 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _usb_playing and (event.is_action_pressed("rotate_cw") or event.is_action_pressed("pause") or event.is_action_pressed("ui_accept")):
+	if _usb_playing and event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		_cancel_usb_scan()
+		return
+	if _usb_playing and (event.is_action_pressed("rotate_cw") or event.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
 		_usb_playing = false
 		_enter_level_1()
@@ -185,30 +216,46 @@ func _enter_level_1() -> void:
 
 func _on_continue_pressed() -> void:
 	_close_sub_window()
-	var w := Y2KTheme.make_retro_window("LEVEL SELECT // 协议节点选择", Vector2(680, 310), Vector2(560, 430), _theme, _close_sub_window)
+	var w := Y2KTheme.make_retro_window("LEVEL SELECT // 协议节点与小关直达", Vector2(560, 220), Vector2(800, 620), _theme, _close_sub_window)
 	_sub_window = w["window"]
 	add_child(_sub_window)
 	var box: VBoxContainer = w["content"]
+	box.add_theme_constant_override("separation", 12)
 
-	var levels := [
-		[1, "Lv.1 底层电路板 (基础旋转协议)", "res://scenes/levels/level_1.tscn"],
-		[2, "Lv.2 混乱电脑桌面 (推拉物体与扫描光线)", "res://scenes/levels/level_2.tscn"],
-		[3, "Lv.3 文件夹表里世界 (OUT / IN1 / IN2)", "res://scenes/levels/level_3.tscn"],
-		[4, "Lv.4 熊猫窗口病毒劫持 (C1~C4 + CORE)", "res://scenes/levels/level_4.tscn"],
-		[5, "Lv.5 系统隔离区与权限中心 (磁吸协议终章)", "res://scenes/levels/level_5.tscn"],
+	var sections := [
+		["Lv.1 底层电路板", "res://scenes/levels/level_1.tscn", [["进入关卡", ""]]],
+		["Lv.2 混乱电脑桌面", "res://scenes/levels/level_2.tscn", [["进入关卡", ""]]],
+		["Lv.3 文件夹表里世界", "res://scenes/levels/level_3.tscn", [["OUT (表世界)", "out"], ["IN1 (里世界1)", "in1"], ["IN2 (里世界2)", "in2"]]],
+		["Lv.4 熊猫窗口病毒劫持", "res://scenes/levels/level_4.tscn", [["C1", "c1"], ["C2", "c2"], ["C3", "c3"], ["C4", "c4"], ["FINAL (BOSS)", "final"]]],
+		["Lv.5 系统隔离区与权限中心", "res://scenes/levels/level_5.tscn", [["C1 隔离区", "c1"], ["C2 权限中心", "c2"], ["C3 内存总线", "c3"], ["C4 自毁逃生", "c4"], ["END 结局", "end"]]],
 	]
-	for item in levels:
-		var btn := Button.new()
-		btn.text = item[1]
-		btn.disabled = (item[2] == "")
-		btn.pressed.connect(func() -> void:
-			AudioManager.play_sfx("ui_click")
-			get_tree().change_scene_to_file(item[2])
-		)
-		box.add_child(btn)
+	for sec in sections:
+		var lbl := Label.new()
+		lbl.text = "▸ " + sec[0]
+		lbl.add_theme_font_size_override("font_size", 18)
+		lbl.add_theme_color_override("font_color", Y2KTheme.WIN_NAVY)
+		box.add_child(lbl)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var scene_path: String = sec[1]
+		for sub in sec[2]:
+			var btn := Button.new()
+			btn.text = sub[0]
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.custom_minimum_size = Vector2(0, 42)
+			var sub_id: String = sub[1]
+			btn.pressed.connect(func() -> void:
+				AudioManager.play_sfx("ui_click")
+				GameState.pending_sub_room = sub_id
+				get_tree().change_scene_to_file(scene_path)
+			)
+			row.add_child(btn)
+		box.add_child(row)
 
 	var btn_close := Button.new()
 	btn_close.text = "关闭"
+	btn_close.custom_minimum_size = Vector2(0, 42)
 	btn_close.pressed.connect(_close_sub_window)
 	box.add_child(btn_close)
 

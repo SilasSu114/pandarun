@@ -6,6 +6,7 @@ signal objective_updated(text: String)
 
 var current_level: int = 1
 var current_sub_room: String = "main"
+var pending_sub_room: String = ""
 var level_flags: Dictionary = {}
 var _datamosh_layer: CanvasLayer
 var _datamosh_rect: ColorRect

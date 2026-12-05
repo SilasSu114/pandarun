@@ -42,7 +42,9 @@ func _ready() -> void:
 	add_child(shell)
 	shell.set_magnet_mode_hud("待机", 0, _total_shards)
 
-	_load_sub_room("c1", true)
+	var start_room := GameState.pending_sub_room if GameState.pending_sub_room in ["c1", "c2", "c3", "c4", "end"] else "c1"
+	GameState.pending_sub_room = ""
+	_load_sub_room(start_room, true)
 
 
 func _cell_rect(gx: int, gy: int, w_cells: int = 1, h_cells: int = 1) -> Rect2:
@@ -104,6 +106,14 @@ func _load_sub_room(room_id: String, show_intro: bool) -> void:
 	stage = Node2D.new()
 	stage.position = Vector2(960, 540)
 	add_child(stage)
+
+	# Continuous 64px-thick seamless outer lock-walls so player can NEVER fall out of ANY edge!
+	var lock_t := 64.0
+	var half_s := STAGE_SIZE * 0.5
+	_add_solid_rect(Rect2(Vector2(-half_s - lock_t, -half_s - lock_t), Vector2(STAGE_SIZE + lock_t * 2.0, lock_t)), false)  # Top seal
+	_add_solid_rect(Rect2(Vector2(-half_s - lock_t, half_s - CELL * 0.12), Vector2(STAGE_SIZE + lock_t * 2.0, lock_t)), false)  # Bottom seal
+	_add_solid_rect(Rect2(Vector2(-half_s - lock_t, -half_s), Vector2(lock_t, STAGE_SIZE)), false)  # Left seal
+	_add_solid_rect(Rect2(Vector2(half_s, -half_s), Vector2(lock_t, STAGE_SIZE)), false)  # Right seal
 
 	match room_id:
 		"c1":
@@ -286,10 +296,10 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 	if show_intro:
 		player.set_physics_frozen(true)
 		if is_c1:
-			GameState.set_objective("隔离区（无旋转）：贴近青色磁吸平台按住 [SPACE] 吸附蓄力并松手弹射，按 [E] 删除 3 份残留 FILE")
+			GameState.set_objective("隔离区（无旋转）：贴近青色磁吸平台按住 [E] 吸附蓄力并松手弹射，靠近残留 FILE 按 [E] 删除")
 			shell.show_dialogue([
 				{"speaker": "system", "text": "[翻转场解除] 病毒核心已被破坏，逆转协议失效，世界恢复稳定重力！"},
-				{"speaker": "panda", "text": "不能再旋转场景了，但我的【磁吸协议】上线了！\n贴近青色磁吸平台按住 [SPACE] 吸附蓄力，松手沿表面法线弹射，空中按住 [SPACE] 还能接力吸附下一块！"},
+				{"speaker": "panda", "text": "不能再旋转场景了，但我的【磁吸协议】上线了！\n贴近青色磁吸平台按住 [E] 吸附蓄力，松手沿表面法线弹射，空中按住 [E] 还能接力吸附下一块！"},
 				{"speaker": "panda", "text": "这一关零致死，先练熟上弹、平弹和空中接力，把 3 份红色病毒残留 FILE 全部清掉！"}
 			])
 		else:
@@ -783,7 +793,7 @@ func _build_c3(show_intro: bool) -> void:
 	if show_intro:
 		player.set_physics_frozen(true)
 		shell.show_dialogue([
-			{"speaker": "system", "text": "[内存总线协议] 检测到两项新组件：\n①【紫红反极性瞬弹垫】飞行撞上即自动高速折射弹飞！\n②【移动磁吸滑块】按住 Space 吸住即可搭顺风车并择机弹射！"},
+			{"speaker": "system", "text": "[内存总线协议] 检测到两项新组件：\n①【紫红反极性瞬弹垫】飞行撞上即自动高速折射弹飞！\n②【移动磁吸滑块】按住 [E] 吸住即可搭顺风车并择机弹射！"},
 			{"speaker": "panda", "text": "蓄力时预测虚线连反弹后的第二段轨迹都会画出来！看准轨道一气呵成冲上去！"}
 		])
 

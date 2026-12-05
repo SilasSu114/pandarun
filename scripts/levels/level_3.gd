@@ -8,6 +8,9 @@ var stage: RotationStage
 var shell: StageShell
 var player: Player
 var current_room: String = "out"  # "out", "in1", "in2"
+var _portal_sync_pos: Vector2 = Vector2.ZERO
+var _has_portal_sync: bool = false
+var _out_oneway_steps: Array[Dictionary] = []  # {body, cs, size, shown} for rotation-aware jump-through!
 
 # Popup overlay for IN2 Red Log climax (file_reading -> virus_confirmed)
 var _popup_layer: CanvasLayer
@@ -34,7 +37,9 @@ func _ready() -> void:
 	add_child(shell)
 
 	_build_climax_popup_layer()
-	_load_sub_room("out", true)
+	var start_room := GameState.pending_sub_room if GameState.pending_sub_room in ["out", "in1", "in2"] else "out"
+	GameState.pending_sub_room = ""
+	_load_sub_room(start_room, true)
 
 
 func _build_climax_popup_layer() -> void:
@@ -65,6 +70,40 @@ func _build_climax_popup_layer() -> void:
 	hint.add_theme_font_size_override("font_size", 18)
 	hint.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 	_popup_layer.add_child(hint)
+
+
+func _physics_process(_delta: float) -> void:
+	if current_room != "out" or _out_oneway_steps.is_empty():
+		return
+	if not is_instance_valid(player) or not is_instance_valid(stage) or stage.is_rotating:
+		return
+	var p_pos := player.global_position
+	var p_rect := Rect2(p_pos - Vector2(22.0, 27.0), Vector2(44.0, 54.0))
+	var rot_odd := (stage.rotation_steps % 2) != 0
+	for entry in _out_oneway_steps:
+		if not entry["shown"]:
+			continue
+		var body: StaticBody2D = entry["body"]
+		var cs: CollisionShape2D = entry["cs"]
+		if not is_instance_valid(body) or not is_instance_valid(cs):
+			continue
+		var base_sz: Vector2 = entry["size"]
+		var world_sz := Vector2(base_sz.y, base_sz.x) if rot_odd else base_sz
+		var b_rect := Rect2(body.global_position - world_sz * 0.5, world_sz)
+		# Pass through when jumping upward from below or currently overlapping the block!
+		var player_above := (p_pos.y + 27.0) <= (b_rect.position.y + 12.0)
+		if player_above:
+			cs.disabled = false
+			# Strictly reveal next step ONLY after player genuinely lands on top of this block!
+			if player.is_on_floor() and absf((p_pos.y + 27.0) - b_rect.position.y) <= 10.0:
+				if p_pos.x >= b_rect.position.x - 14.0 and p_pos.x <= b_rect.end.x + 14.0:
+					var cb: Callable = entry.get("on_landed", Callable())
+					if cb.is_valid():
+						cb.call()
+		elif player.velocity.y < -15.0 or p_rect.intersects(b_rect):
+			cs.disabled = true
+		else:
+			cs.disabled = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -182,46 +221,48 @@ func _build_room_out(show_intro: bool) -> void:
 	f1s.shape = f1r
 	f1.add_child(f1s)
 	f1.interacted.connect(func(_p: Node) -> void:
+		_portal_sync_pos = player.position
+		_has_portal_sync = true
 		GameState.request_glitch(0.55, 0.25)
-		GameState.push_log("进入【里世界 1 (IN1)】")
+		GameState.push_log("进入【里世界 1 (IN1)】（同步坐标）")
 		_load_sub_room("in1", true)
 	)
 	stage.add_child(f1)
 
-	# Hidden Blue Roads + Arrow + Second Folder (unlocked via Gear)
-	var hidden_root := Node2D.new()
-	hidden_root.visible = GameState.has_flag("lv3_hidden_shown")
-	stage.add_child(hidden_root)
-	_add_full_sprite(hidden_root, dir + "layer_02.png")
-	_add_full_sprite(hidden_root, dir + "layer_05.png")
-	_add_full_sprite(hidden_root, dir + "layer_07.png")
+	# Progressive Yellow Hidden Platforms matching GDD Lv.3 OUT exact 9 vertical/horizontal blocks!
+	# 54x140 size + rotation-aware jump-through + bright pulse on newest target + golden guide beam!
+	_out_oneway_steps.clear()
+	var step_rects := [
+		[880, 687, 920, 823],  # #1 右下竖条（齿轮正上方）
+		[802, 512, 842, 648],  # #2 右中竖条
+		[717, 337, 757, 473],  # #3 右上竖条
+		[617, 107, 657, 243],  # #4 顶部偏右竖条
+		[512, 357, 552, 493],  # #5 中央偏右竖条
+		[324, 147, 460, 187],  # #6 顶部偏左横条（在270°视角下往左移45px）
+		[179, 282, 315, 322],  # #7 左上横条（在270°视角下往左移45px）
+		[130, 397, 170, 533],  # #8 左中竖条（在270°视角下微调回右30px）
+		[274, 547, 314, 683],  # #9 左中下竖条（右侧紧贴第二个文件夹）
+	]
+	var step_nodes: Array[Dictionary] = []
 
-	var hidden_colliders: Array[CollisionShape2D] = []
-	for hb in [
-		[165, 315, 850, 392],  # search bar main
-		[165, 232, 232, 320],  # search left tab
-		[482, 232, 548, 320],  # search mid tab
-		[780, 232, 850, 320],  # search right tab
-		[262, 390, 328, 466],  # search under tab
-		[396, 510, 498, 565],  # mid-left small platform
-		[320, 64, 390, 148],   # top block 1
-		[642, 64, 712, 148],   # top block 2
-		[890, 64, 962, 148],   # top block 3
-		[890, 622, 962, 818],  # right vertical platform
-	]:
-		var r := _psd_rect_to_stage(hb[0], hb[1], hb[2], hb[3])
-		var body := _add_collider(hidden_root, r.get_center(), r.size)
-		var cs := body.get_child(0) as CollisionShape2D
-		cs.disabled = not GameState.has_flag("lv3_hidden_shown")
-		hidden_colliders.append(cs)
-
-	var f2_rect := _psd_rect_to_stage(538, 709, 634, 821)
+	# Folder 2 (right next to #9's right side, matching GDD Lv.3 OUT!)
+	var f2_rect := _psd_rect_to_stage(330, 578, 418, 668)
+	var f2_root := Node2D.new()
+	f2_root.visible = false
+	stage.add_child(f2_root)
+	var f2_sp := Sprite2D.new()
+	f2_sp.texture = load("res://assets/levels/lv5_c2/user_unlocked.png")
+	f2_sp.position = f2_rect.get_center()
+	var f2_sc := f2_rect.size.x / maxf(f2_sp.texture.get_width(), 1.0)
+	f2_sp.scale = Vector2(f2_sc, f2_sc)
+	f2_sp.modulate = Color(1.15, 1.05, 0.55, 1.0)
+	f2_root.add_child(f2_sp)
 	var f2 := InteractiveMechanism.new()
 	f2.position = f2_rect.get_center()
-	f2.enabled = GameState.has_flag("lv3_hidden_shown")
+	f2.enabled = false
 	var f2s := CollisionShape2D.new()
 	var f2r := RectangleShape2D.new()
-	f2r.size = f2_rect.size + Vector2(18, 18)
+	f2r.size = f2_rect.size + Vector2(24, 24)
 	f2s.shape = f2r
 	f2.add_child(f2s)
 	f2.interacted.connect(func(_p: Node) -> void:
@@ -229,7 +270,80 @@ func _build_room_out(show_intro: bool) -> void:
 		GameState.push_log("进入【里世界 2 (IN2)】")
 		_load_sub_room("in2", true)
 	)
-	hidden_root.add_child(f2)
+	f2_root.add_child(f2)
+
+	var reveal_step := func(idx: int) -> void:
+		if idx < 0 or idx >= step_nodes.size():
+			return
+		var entry: Dictionary = step_nodes[idx]
+		if entry["shown"]:
+			return
+		entry["shown"] = true
+
+		var root_n: Node2D = entry["root"]
+		var cs: CollisionShape2D = entry["cs"]
+		var panel: Panel = entry["panel"]
+		root_n.visible = true
+		cs.set_deferred("disabled", false)
+		panel.pivot_offset = panel.size * 0.5
+		panel.scale = Vector2(0.75, 0.75)
+		panel.modulate.a = 0.0
+		var tw := panel.create_tween().set_parallel(true)
+		tw.tween_property(panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(panel, "modulate:a", 1.0, 0.14)
+
+		AudioManager.play_sfx("pickup", 0.08 + idx * 0.03)
+		if idx == step_nodes.size() - 1:
+			f2_root.visible = true
+			f2.enabled = true
+			GameState.request_glitch(0.45, 0.2)
+			GameState.push_log("所有隐藏平台已出现！【第二个文件夹】已解锁！")
+			GameState.set_objective("靠近【第二个文件夹】，按 [E] 进入里世界 2")
+		else:
+			GameState.push_log("新的隐藏平台已出现！")
+
+	for idx in range(step_rects.size()):
+		var sb_arr: Array = step_rects[idx]
+		var r := _psd_rect_to_stage(sb_arr[0], sb_arr[1], sb_arr[2], sb_arr[3])
+		var root_n := Node2D.new()
+		root_n.visible = false
+		stage.add_child(root_n)
+
+		var panel := Panel.new()
+		panel.position = r.position
+		panel.size = r.size
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.85, 0.54, 0.05, 1.0)
+		st.border_width_left = 3
+		st.border_width_top = 3
+		st.border_width_right = 3
+		st.border_width_bottom = 3
+		st.border_color = Color(0.08, 0.09, 0.11, 1.0)
+		panel.add_theme_stylebox_override("panel", st)
+		root_n.add_child(panel)
+
+		var body := _add_collider(root_n, r.get_center(), r.size)
+		var cs := body.get_child(0) as CollisionShape2D
+		cs.disabled = true
+
+		var my_idx := idx
+		var entry := {
+			"root": root_n,
+			"body": body,
+			"cs": cs,
+			"panel": panel,
+			"center": r.get_center(),
+			"size": r.size,
+			"shown": false,
+			"on_landed": func() -> void:
+				if my_idx + 1 < step_nodes.size():
+					reveal_step.call(my_idx + 1)
+		}
+		step_nodes.append(entry)
+		_out_oneway_steps.append(entry)
+
+	if GameState.has_flag("lv3_hidden_shown"):
+		reveal_step.call(0)
 
 	# Yellow Option Gear (appears after IN1 Log is repaired!)
 	if GameState.has_flag("lv3_log_repaired"):
@@ -249,15 +363,11 @@ func _build_room_out(show_intro: bool) -> void:
 			stage.allow_player_rotation = false
 			shell.dialogue_finished.connect(func() -> void:
 				GameState.set_flag("lv3_hidden_shown", true)
-				AudioManager.play_sfx("pickup")
 				GameState.request_glitch(0.65, 0.3)
-				hidden_root.visible = true
-				for cs in hidden_colliders:
-					cs.disabled = false
-				f2.enabled = true
+				reveal_step.call(0)
 				gear_sp.modulate = Color(0.6, 0.6, 0.6, 0.7)
-				GameState.push_log("已开启「显示隐藏的文件和文件夹」！蓝色隐藏道路与第二个文件夹已浮现！")
-				GameState.set_objective("旋转场景前往新浮现的【第二个文件夹】，按 [E] 进入里世界 2")
+				GameState.push_log("已开启「显示隐藏的文件和文件夹」！第 1 块黄色隐藏平台已浮现，每踩一块会点亮下一块！")
+				GameState.set_objective("依次踩上黄色隐藏平台（踩一个出现下一个），抵达【第二个文件夹】按 [E] 进入里世界 2")
 			, CONNECT_ONE_SHOT)
 			shell.show_dialogue([
 				{"speaker": "system", "text": "[文件夹选项]\n☑ 显示隐藏的文件、文件夹和驱动器\n\n点击 [OK] 立即应用更改。"}
@@ -268,7 +378,18 @@ func _build_room_out(show_intro: bool) -> void:
 	# Hazard tape foreground
 	_add_full_sprite(stage, dir + "layer_08.png")
 
-	_spawn_player_at(140, 900)
+	if _has_portal_sync:
+		_has_portal_sync = false
+		player = Player.new()
+		player.position = _portal_sync_pos
+		var pcol := CollisionShape2D.new()
+		var prect := RectangleShape2D.new()
+		prect.size = Vector2(44, 54)
+		pcol.shape = prect
+		player.add_child(pcol)
+		stage.add_child(player)
+	else:
+		_spawn_player_at(140, 900)
 
 	if show_intro and not GameState.has_flag("lv3_out_intro_seen"):
 		GameState.set_flag("lv3_out_intro_seen", true)
@@ -285,127 +406,211 @@ func _build_room_out(show_intro: bool) -> void:
 
 
 # ==============================================================================
-# ROOM 2: IN1 (里世界 1)
+# ROOM 2: IN1 (里世界 1 — 1:1 严格对照新版 GDD 高清图重做!)
 # ==============================================================================
 func _build_room_in1(show_intro: bool) -> void:
 	var dir := "res://assets/levels/lv3_in1/"
 	_add_full_sprite(stage, dir + "layer_01.png")
-	_add_full_sprite(stage, dir + "layer_02.png")
 
-	# Green static platforms in IN1
-	for b in [
-		[70, 518, 160, 580],   # small shelf under PNG
-		[478, 608, 662, 672],  # center platform under Back button
-		[802, 764, 962, 960],  # bottom-right big block
-	]:
-		var r := _psd_rect_to_stage(b[0], b[1], b[2], b[3])
+	# Helper to build authentic pixel-art 9-slice platforms from lv3_in1/platform_9slice.png!
+	var plat_tex: Texture2D = load(dir + "platform_9slice.png")
+	var add_in1_block := func(x1: float, y1: float, x2: float, y2: float) -> void:
+		var r := _psd_rect_to_stage(x1, y1, x2, y2)
+		var np := NinePatchRect.new()
+		np.texture = plat_tex
+		np.position = r.position
+		np.size = r.size
+		np.patch_margin_left = 10
+		np.patch_margin_top = 10
+		np.patch_margin_right = 10
+		np.patch_margin_bottom = 10
+		np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		stage.add_child(np)
 		_add_collider(stage, r.get_center(), r.size)
 
-	# Blue PREVIEW panel (pops out as solid platform when PNG is selected!)
-	var preview_sp := _add_full_sprite(stage, dir + "layer_03.png")
-	preview_sp.visible = false
-	var prev_rect := _psd_rect_to_stage(416, 80, 623, 275)
+	# 1. Exact static platform layout from Lv.3 IN1 diagram:
+	add_in1_block.call(492, 680, 624, 738)  # Center Start / Back platform
+	add_in1_block.call(660, 595, 792, 653)  # Right-lower step
+	add_in1_block.call(828, 510, 960, 568)  # Far-right PNG platform (flush against right wall)
+	add_in1_block.call(600, 326, 732, 384)  # Upper-right platform right beneath dashed line
+	add_in1_block.call(318, 418, 588, 474)  # Center-left Inverted-L horizontal bar
+	add_in1_block.call(318, 474, 378, 598)  # Center-left Inverted-L vertical leg
+	add_in1_block.call(64, 418, 122, 550)   # Left vertical pillar #1 (against left wall)
+	add_in1_block.call(154, 578, 212, 710)  # Left vertical pillar #2
+	add_in1_block.call(260, 696, 318, 828)  # Left vertical pillar #3
+
+	# 2. Sliding Preview Pane group (retracted above top edge; slides down smoothly on PNG touch/E!)
+	var preview_group := Node2D.new()
+	preview_group.position = Vector2(0, -340.0)
+	preview_group.visible = false
+	stage.add_child(preview_group)
+
+	# Real pixel-art Preview box sprite (cropped from layer_03.png, strict 1:1 aspect ratio, no grey veil!)
+	var prev_rect := _psd_rect_to_stage(408, 114, 600, 296)
+	var prev_sp := Sprite2D.new()
+	prev_sp.texture = load(dir + "preview_box.png")
+	prev_sp.position = prev_rect.get_center()
+	var prev_sc := minf(prev_rect.size.x / maxf(prev_sp.texture.get_width(), 1.0), prev_rect.size.y / maxf(prev_sp.texture.get_height(), 1.0))
+	prev_sp.scale = Vector2(prev_sc, prev_sc)
+	prev_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview_group.add_child(prev_sp)
+
+	# Authentic Windows Preview Pane Splitter Bar (14px tall high-contrast cyan rail + black border + grip dots!)
+	var dash_rect := _psd_rect_to_stage(64, 311, 960, 326)
+	var splitter := Panel.new()
+	splitter.position = dash_rect.position
+	splitter.size = dash_rect.size
+	var ssb := StyleBoxFlat.new()
+	ssb.bg_color = Color(0.08, 0.66, 0.92, 1.0)
+	ssb.border_width_left = 3
+	ssb.border_width_top = 3
+	ssb.border_width_right = 3
+	ssb.border_width_bottom = 3
+	ssb.border_color = Color(0.06, 0.08, 0.12, 1.0)
+	splitter.add_theme_stylebox_override("panel", ssb)
+	var hi := ColorRect.new()
+	hi.position = Vector2(3, 3)
+	hi.size = Vector2(dash_rect.size.x - 6.0, 2.0)
+	hi.color = Color(0.72, 0.95, 1.0, 0.9)
+	splitter.add_child(hi)
+	# Center Windows splitter grip dots (5 crisp dots!)
+	for gi in range(-2, 3):
+		var dot := ColorRect.new()
+		dot.position = Vector2(dash_rect.size.x * 0.5 + float(gi) * 14.0 - 2.0, dash_rect.size.y * 0.5 - 2.0)
+		dot.size = Vector2(4, 4)
+		dot.color = Color(0.96, 0.99, 1.0, 1.0)
+		splitter.add_child(dot)
+	preview_group.add_child(splitter)
+
+	# Real pixel-art Red LOG icon (cropped from layer_06.png!) tucked beneath dashed line & above Inverted-L
+	var log_rect := _psd_rect_to_stage(428, 328, 504, 416)
+	var log_sp := Sprite2D.new()
+	log_sp.texture = load(dir + "log_icon.png")
+	log_sp.position = log_rect.get_center()
+	var log_sc := minf(log_rect.size.x / maxf(log_sp.texture.get_width(), 1.0), log_rect.size.y / maxf(log_sp.texture.get_height(), 1.0))
+	log_sp.scale = Vector2(log_sc, log_sc)
+	log_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview_group.add_child(log_sp)
+
 	var prev_body := _add_collider(stage, prev_rect.get_center(), prev_rect.size)
 	var prev_cs := prev_body.get_child(0) as CollisionShape2D
 	prev_cs.disabled = true
 
-	# Movable PNG (starts unselected; pressing E selects it & pops out PREVIEW!)
-	var png_rect := _psd_rect_to_stage(75, 426, 154, 522)
-	var png_obj := MovableObject.new()
-	png_obj.object_id = "png"
-	png_obj.position = png_rect.get_center()
-	png_obj.setup_visual(load(dir + "png_normal.png"), Vector2(S, S), Vector2(png_rect.size.x * 0.85, png_rect.size.y * 0.88))
-	stage.add_child(png_obj)
+	var dash_body := _add_collider(stage, dash_rect.get_center(), dash_rect.size)
+	var dash_cs := dash_body.get_child(0) as CollisionShape2D
+	dash_cs.disabled = true
 
-	var png_selected := false
-	var png_select_area := InteractiveMechanism.new()
-	png_select_area.one_shot = true
+	# 3. Real pixel-art PNG icon on the far-right platform (touch OR press E to trigger Preview Pane!)
+	var png_rect := _psd_rect_to_stage(854, 424, 932, 512)
+	var png_sp := Sprite2D.new()
+	png_sp.texture = load(dir + "png_normal.png")
+	png_sp.position = png_rect.get_center()
+	var png_sc := minf(png_rect.size.x / maxf(png_sp.texture.get_width(), 1.0), png_rect.size.y / maxf(png_sp.texture.get_height(), 1.0))
+	png_sp.scale = Vector2(png_sc, png_sc)
+	png_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage.add_child(png_sp)
+
+	var log_btn := InteractiveMechanism.new()
+	var png_state := {"selected": false}
+	var trigger_preview := func() -> void:
+		if png_state["selected"]:
+			return
+		png_state["selected"] = true
+		png_sp.texture = load(dir + "png_selected.png")
+		preview_group.visible = true
+		AudioManager.play_sfx("pickup")
+		GameState.request_glitch(0.35, 0.18)
+		var stw := preview_group.create_tween()
+		stw.tween_property(preview_group, "position", Vector2.ZERO, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		stw.finished.connect(func() -> void:
+			prev_cs.set_deferred("disabled", false)
+			dash_cs.set_deferred("disabled", false)
+			log_btn.enabled = true
+			GameState.push_log("【Preview】预览栏与虚线平台已丝滑展开！请绕路前往虚线下方的红色【LOG】按 [E] 修复！")
+			GameState.set_objective("借助展开的虚线预览栏与左侧柱子绕到【LOG】处按 [E] 修复，再原路返回回退")
+		)
+
+	var png_area := InteractiveMechanism.new()
+	png_area.position = png_rect.get_center()
+	png_area.one_shot = true
 	var pss := CollisionShape2D.new()
 	var psr := RectangleShape2D.new()
-	psr.size = Vector2(90, 96)
+	psr.size = png_rect.size + Vector2(24, 24)
 	pss.shape = psr
-	png_select_area.add_child(pss)
-	png_select_area.interacted.connect(func(_p: Node) -> void:
-		if png_selected:
-			return
-		png_selected = true
-		png_obj.sprite.texture = load(dir + "png_selected.png")
-		preview_sp.visible = true
-		prev_cs.disabled = false
-		AudioManager.play_sfx("pickup")
-		GameState.request_glitch(0.45, 0.22)
-		GameState.push_log("已选中 PNG！上方【PREVIEW】预览界面已弹出成为实体平台！")
-		GameState.set_objective("旋转场景靠近【log】，按 [E] 启动修复协议")
+	png_area.add_child(pss)
+	png_area.interacted.connect(func(_p: Node) -> void:
+		trigger_preview.call()
 	)
-	png_obj.add_child(png_select_area)
+	png_area.body_entered.connect(func(b: Node2D) -> void:
+		if b is Player:
+			trigger_preview.call()
+	)
+	stage.add_child(png_area)
 
-	# REPAIRING -> DONE dialog platform (layer_07 frame, layer_08 bar, layer_09 REPAIRING, layer_10 DONE)
-	var dlg_frame := _add_full_sprite(stage, dir + "layer_07.png")
-	var dlg_bar := _add_full_sprite(stage, dir + "layer_08.png")
-	var dlg_rep := _add_full_sprite(stage, dir + "layer_09.png")
-	var dlg_done := _add_full_sprite(stage, dir + "layer_10.png")
-	dlg_frame.visible = false
-	dlg_bar.visible = false
-	dlg_rep.visible = false
-	dlg_done.visible = false
-
-	var dlg_rect := _psd_rect_to_stage(73, 307, 363, 408)
-	var dlg_body := _add_collider(stage, dlg_rect.get_center(), dlg_rect.size)
-	var dlg_cs := dlg_body.get_child(0) as CollisionShape2D
-	dlg_cs.disabled = true
-
-	# Log file (layer_06)
-	_add_full_sprite(stage, dir + "layer_06.png")
-	var log_rect := _psd_rect_to_stage(472, 280, 551, 376)
-	var log_btn := InteractiveMechanism.new()
+	# 4. Log file interaction (enabled after Preview Pane slides in!)
 	log_btn.position = log_rect.get_center()
 	log_btn.one_shot = true
+	log_btn.enabled = false
 	var ls := CollisionShape2D.new()
 	var lr := RectangleShape2D.new()
-	lr.size = log_rect.size + Vector2(22, 22)
+	lr.size = log_rect.size + Vector2(28, 28)
 	ls.shape = lr
 	log_btn.add_child(ls)
 	log_btn.interacted.connect(func(_p: Node) -> void:
-		dlg_frame.visible = true
-		dlg_rep.visible = true
-		dlg_bar.visible = true
-		dlg_cs.disabled = false
-		GameState.push_log("正在修复系统日志 (REPAIRING)... 1.5s")
-		var tw := create_tween()
-		dlg_bar.modulate.a = 0.25
-		tw.tween_property(dlg_bar, "modulate:a", 1.0, 1.5)
+		AudioManager.play_sfx("ui_click")
+		GameState.push_log("正在修复系统日志 (REPAIRING)... 1.2s")
+		var tw := log_sp.create_tween()
+		tw.tween_property(log_sp, "modulate", Color(1.2, 1.15, 0.45), 1.2)
 		tw.finished.connect(func() -> void:
-			dlg_rep.visible = false
-			dlg_bar.visible = false
-			dlg_done.visible = true
+			log_sp.modulate = Color(0.35, 1.35, 0.55, 1.0)
 			GameState.set_flag("lv3_log_repaired", true)
 			AudioManager.play_sfx("clear")
-			GameState.push_log("日志修复完成 (DONE)！DONE 对话框已保留为实体平台。")
-			GameState.set_objective("连续旋转两次让被选中的 PNG 落回地面，推至右下角垫脚跳上中间【← 回退键】返回表世界")
+			GameState.push_log("日志修复完成 (DONE)！请原路返回中央出生平台按 [E] 回退到表世界！")
+			GameState.set_objective("原路返回中央出生平台的【← 回退键】，按 [E] 返回表世界")
 		)
 	)
 	stage.add_child(log_btn)
 
-	# Back button (layer_11) -> return to OUT
-	_add_full_sprite(stage, dir + "layer_11.png")
-	var back_rect := _psd_rect_to_stage(537, 510, 597, 602)
+	# 5. Real pixel-art Back button (cropped from layer_11.png!) on center Start platform -> return to OUT!
+	var back_rect := _psd_rect_to_stage(528, 594, 588, 678)
+	var back_sp := Sprite2D.new()
+	back_sp.texture = load(dir + "back_btn.png")
+	back_sp.position = back_rect.get_center()
+	var bsc := minf(back_rect.size.x / maxf(back_sp.texture.get_width(), 1.0), back_rect.size.y / maxf(back_sp.texture.get_height(), 1.0))
+	back_sp.scale = Vector2(bsc, bsc)
+	back_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	stage.add_child(back_sp)
+
 	var back_btn := InteractiveMechanism.new()
 	back_btn.position = back_rect.get_center()
 	var bs := CollisionShape2D.new()
 	var br := RectangleShape2D.new()
-	br.size = back_rect.size + Vector2(22, 22)
+	br.size = back_rect.size + Vector2(26, 26)
 	bs.shape = br
 	back_btn.add_child(bs)
 	back_btn.interacted.connect(func(_p: Node) -> void:
+		_portal_sync_pos = player.position
+		_has_portal_sync = true
 		GameState.request_glitch(0.55, 0.25)
-		GameState.push_log("返回【表世界 (OUT)】")
+		GameState.push_log("返回【表世界 (OUT)】（同步坐标）")
 		_load_sub_room("out", false)
 	)
 	stage.add_child(back_btn)
 
-	_spawn_player_at(570, 560)
+	if _has_portal_sync:
+		_has_portal_sync = false
+		player = Player.new()
+		player.position = _portal_sync_pos
+		var pcol := CollisionShape2D.new()
+		var prect := RectangleShape2D.new()
+		prect.size = Vector2(44, 54)
+		pcol.shape = prect
+		player.add_child(pcol)
+		stage.add_child(player)
+	else:
+		_spawn_player_at(558, 640)
 	if show_intro:
-		GameState.set_objective("旋转使左侧【PNG】掉落并按 [E] 选中它弹出 PREVIEW，再修复【log】后返回表世界")
+		GameState.set_objective("先向右跳上最右侧平台触碰【PNG】弹出预览栏，再绕路修复红色【LOG】并原路返回")
 
 
 # ==============================================================================

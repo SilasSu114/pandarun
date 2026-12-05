@@ -32,7 +32,7 @@ func setup(tex: Texture2D, stage_scale: float, point_a: Vector2, point_b: Vector
 	add_child(sh)
 
 	body_entered.connect(func(b: Node2D) -> void:
-		if _active and b is Player and not b.is_dead:
+		if _active and (b is Player or b is MagnetPlayer) and not b.get("is_dead"):
 			b.die()
 	)
 

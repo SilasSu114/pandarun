@@ -11,6 +11,11 @@ var rotation_steps: int = 0
 var is_rotating: bool = false
 
 
+func _process(_delta: float) -> void:
+	if is_rotating:
+		_keep_upright_children()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not allow_player_rotation:
 		return
