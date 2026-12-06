@@ -21,6 +21,7 @@ var _moving_magnets: Array[Dictionary] = []
 var _purge_active: bool = false
 var _purge_y: float = 0.0
 var _purge_node: Node2D = null
+var _end_security_card: PanelContainer = null
 var _purge_speed: float = 1.20 * CELL
 
 
@@ -244,6 +245,7 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 		stage.add_child(_make_border_wall_visual(br))
 
 	# 3. Blue One-Way Platforms ('P'), merged horizontally per row -> real 9-slice XP bar / pixel art!
+	# Auto-seal 1-cell cracks next to left/right outer walls so player NEVER slips down a wall-side crack!
 	for y in range(1, GRID_N - 1):
 		var row_str: String = grid[y]
 		var p_start := -1
@@ -253,13 +255,16 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 					p_start = x
 			else:
 				if p_start != -1:
-					var pr := _cell_rect(p_start, y, x - p_start, 1)
+					var sx := 1 if p_start == 2 else p_start
+					var ex := (GRID_N - 1) if x == GRID_N - 2 else x
+					var pr := _cell_rect(sx, y, ex - sx, 1)
 					_add_solid_rect(pr, true)
 					one_way_rects.append(pr)
 					stage.add_child(_make_oneway_platform_visual(pr))
 					p_start = -1
 		if p_start != -1:
-			var pr := _cell_rect(p_start, y, (GRID_N - 1) - p_start, 1)
+			var sx := 1 if p_start == 2 else p_start
+			var pr := _cell_rect(sx, y, (GRID_N - 1) - sx, 1)
 			_add_solid_rect(pr, true)
 			one_way_rects.append(pr)
 			stage.add_child(_make_oneway_platform_visual(pr))
@@ -453,22 +458,24 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 	stage.add_child(f_sp)
 
 	var f_unlocked := {"val": false}
-	var f_area := Area2D.new()
-	f_area.position = f_pos
+	var f_btn := InteractiveMechanism.new()
+	f_btn.position = f_pos
+	f_btn.enabled = false
 	var fsh := CollisionShape2D.new()
 	var frc := RectangleShape2D.new()
-	frc.size = Vector2(CELL * 1.9, CELL * 1.9)
+	frc.size = Vector2(CELL * 2.1, CELL * 2.1)
 	fsh.shape = frc
-	f_area.add_child(fsh)
-	f_area.body_entered.connect(func(b: Node2D) -> void:
-		if f_unlocked["val"] and b is MagnetPlayer:
+	f_btn.add_child(fsh)
+	f_btn.interacted.connect(func(_p: Node) -> void:
+		if f_unlocked["val"]:
 			f_unlocked["val"] = false
+			f_btn.enabled = false
 			AudioManager.play_sfx("clear")
 			GameState.request_glitch(0.65, 0.28)
 			GameState.push_log("三份病毒 FILE 清理完毕！进入【权限控制中心 (C2)】")
 			_load_sub_room("c2", true)
 	)
-	stage.add_child(f_area)
+	stage.add_child(f_btn)
 
 	# 3 Virus Residual FILEs from state_gates
 	var gates: Array = mech.get("state_gates", [])
@@ -503,9 +510,10 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 					_power_magnet(magnet_by_id[pid])
 			if g_reveals.has("F"):
 				f_unlocked["val"] = true
+				f_btn.enabled = true
 				f_sp.modulate = Color(1.15, 1.3, 1.1, 1.0)
 				GameState.push_log("已删除 FILE #3/3！M5/M6 通电，顶部【用户文件夹】已解锁！")
-				GameState.set_objective("利用 M5 → M6 空中接力平弹至顶部，走进【用户文件夹】进入挑战 2")
+				GameState.set_objective("利用 M5 → M6 空中接力平弹至顶部，靠近【用户文件夹】按 [E] 进入挑战 2")
 			else:
 				GameState.push_log("已删除 FILE #%d/3！下一组青色磁吸平台已通电！" % num)
 		)
@@ -532,11 +540,11 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 
 	var t_state := {"active": false}
 	var t_sensor := Area2D.new()
-	t_sensor.position = t_rect.get_center() - Vector2(0, 6)
+	# Place sensor right ON TOP of the platform surface so stepping on it triggers immediately!
+	t_sensor.position = Vector2(t_rect.get_center().x, t_rect.position.y - 6.0)
 	var tsh := CollisionShape2D.new()
 	var trc := RectangleShape2D.new()
-	# Strictly <= visual width (design.md §8.8)
-	trc.size = Vector2(t_rect.size.x - 4.0, 12.0)
+	trc.size = Vector2(t_rect.size.x - 2.0, 18.0)
 	tsh.shape = trc
 	t_sensor.add_child(tsh)
 	t_sensor.body_entered.connect(func(b: Node2D) -> void:
@@ -790,23 +798,21 @@ func _build_c3(show_intro: bool) -> void:
 	ex_panel.add_child(ex_lbl)
 	stage.add_child(ex_panel)
 
-	var ex_area := Area2D.new()
-	ex_area.position = ex_pos
+	var ex_btn := InteractiveMechanism.new()
+	ex_btn.position = ex_pos
+	ex_btn.one_shot = true
 	var exsh := CollisionShape2D.new()
 	var exrc := RectangleShape2D.new()
-	exrc.size = Vector2(CELL * 2.0, CELL * 1.6)
+	exrc.size = Vector2(CELL * 2.4, CELL * 2.0)
 	exsh.shape = exrc
-	ex_area.add_child(exsh)
-	var exited := {"val": false}
-	ex_area.body_entered.connect(func(b: Node2D) -> void:
-		if not exited["val"] and b is MagnetPlayer:
-			exited["val"] = true
-			AudioManager.play_sfx("clear")
-			GameState.request_glitch(0.75, 0.3)
-			GameState.push_log("成功穿越内存总线！进入最终高潮【防火墙自毁逃生 (C4)】！")
-			_load_sub_room("c4", true)
+	ex_btn.add_child(exsh)
+	ex_btn.interacted.connect(func(_p: Node) -> void:
+		AudioManager.play_sfx("clear")
+		GameState.request_glitch(0.75, 0.3)
+		GameState.push_log("成功穿越内存总线！进入最终高潮【防火墙自毁逃生 (C4)】！")
+		_load_sub_room("c4", true)
 	)
-	stage.add_child(ex_area)
+	stage.add_child(ex_btn)
 
 	player = MagnetPlayer.new()
 	player.configure_grid(CELL)
@@ -844,20 +850,20 @@ func _build_c4(show_intro: bool) -> void:
 	var magnet_list: Array[Dictionary] = []
 	var repel_list: Array[Dictionary] = []
 
-	# Outer 1-cell border X (floor gap for M0 at x=5..8, row 33)
+	# Outer 1-cell border X (wider & right-shifted floor gap for M0 at x=6..12, row 33!)
 	for wr in [
 		_cell_rect(0, 0, GRID_N, 1),
 		_cell_rect(0, 0, 1, GRID_N),
 		_cell_rect(GRID_N - 1, 0, 1, GRID_N),
-		_cell_rect(0, GRID_N - 1, 5, 1),
-		_cell_rect(9, GRID_N - 1, GRID_N - 9, 1),
+		_cell_rect(0, GRID_N - 1, 6, 1),
+		_cell_rect(13, GRID_N - 1, GRID_N - 13, 1),
 	]:
 		_add_solid_rect(wr, false)
 		solid_rects.append(wr)
 		stage.add_child(_make_border_wall_visual(wr, Color(0.75, 0.42, 0.46, 0.96)))
 
-	# Starting Safe Floor Magnet Pad M0 (infinite hover so player can aim launch #1 before purge starts!)
-	var m0_r := _cell_rect(5, 33, 4, 1)
+	# Starting Safe Floor Magnet Pad M0 (widened to 7 cells x=6..12 & shifted right for comfortable launch!)
+	var m0_r := _cell_rect(6, 33, 7, 1)
 	_add_solid_rect(m0_r, false)
 	one_way_rects.append(m0_r)
 	var m0_p := _make_magnet_visual(m0_r, true)
@@ -899,24 +905,22 @@ func _build_c4(show_intro: bool) -> void:
 	esc_panel.add_child(esc_lbl)
 	stage.add_child(esc_panel)
 
-	var esc_area := Area2D.new()
-	esc_area.position = esc_pos
+	var esc_btn := InteractiveMechanism.new()
+	esc_btn.position = esc_pos
+	esc_btn.one_shot = true
 	var esh := CollisionShape2D.new()
 	var erc := RectangleShape2D.new()
-	erc.size = Vector2(CELL * 2.8, CELL * 1.8)
+	erc.size = Vector2(CELL * 3.0, CELL * 2.2)
 	esh.shape = erc
-	esc_area.add_child(esh)
-	var escaped := {"val": false}
-	esc_area.body_entered.connect(func(b: Node2D) -> void:
-		if not escaped["val"] and b is MagnetPlayer and not b.is_dead:
-			escaped["val"] = true
-			_purge_active = false
-			AudioManager.play_sfx("clear")
-			GameState.request_glitch(0.85, 0.35)
-			GameState.push_log("成功逃离防火墙自毁区！正在返回已恢复的系统桌面……")
-			_load_sub_room("end", true)
+	esc_btn.add_child(esh)
+	esc_btn.interacted.connect(func(_p: Node) -> void:
+		_purge_active = false
+		AudioManager.play_sfx("clear")
+		GameState.request_glitch(0.85, 0.35)
+		GameState.push_log("成功逃离防火墙自毁区！正在返回已恢复的系统桌面……")
+		_load_sub_room("end", true)
 	)
-	stage.add_child(esc_area)
+	stage.add_child(esc_btn)
 
 	# Rising Red Firewall Purge Line (activates on player's first launch!)
 	_purge_y = ORIGIN.y + 33.8 * CELL
@@ -1040,10 +1044,12 @@ func _build_end() -> void:
 	_add_solid_rect(Rect2(Vector2(-480, -480), Vector2(t, 960)), false)
 	_add_solid_rect(Rect2(Vector2(480 - t, -480), Vector2(t, 960)), false)
 
-	# Authentic SECURITY CENTER / SYSTEM VERIFICATION panel
+	# Authentic SECURITY CENTER / SYSTEM VERIFICATION panel (hidden until VERIFY is pressed!)
 	var card := PanelContainer.new()
 	card.position = Vector2(-340, -250)
 	card.size = Vector2(680, 410)
+	card.visible = false
+	_end_security_card = card
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.97, 0.99, 0.97, 0.95)
 	sb.border_width_left = 5
@@ -1140,6 +1146,16 @@ func _on_verify_completed(_p: Node) -> void:
 	player.set_physics_frozen(true)
 	GameState.request_glitch(0.6, 0.3)
 
+	# 1. Pop in SECURITY CENTER verification window first!
+	if is_instance_valid(_end_security_card):
+		_end_security_card.visible = true
+		_end_security_card.pivot_offset = _end_security_card.size * 0.5
+		_end_security_card.scale = Vector2(0.76, 0.76)
+		_end_security_card.modulate.a = 0.0
+		var ctw := _end_security_card.create_tween().set_parallel(true)
+		ctw.tween_property(_end_security_card, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ctw.tween_property(_end_security_card, "modulate:a", 1.0, 0.22)
+
 	var p := CPUParticles2D.new()
 	p.position = Vector2(0, 220)
 	p.amount = 64
@@ -1154,6 +1170,8 @@ func _on_verify_completed(_p: Node) -> void:
 	stage.add_child(p)
 	p.emitting = true
 
+	# 2. Let player see the SECURITY CENTER window cleanly, then pop up the ending dialogue!
+	await get_tree().create_timer(0.85).timeout
 	shell.dialogue_finished.connect(_show_victory_credits, CONNECT_ONE_SHOT)
 	shell.show_dialogue([
 		{"speaker": "system", "text": "[身份验证通过 // VERIFIED]\n签名库已更新至最新版本。老牌杀毒程序“熊猫卫士”正式恢复系统最高守护权限！"},

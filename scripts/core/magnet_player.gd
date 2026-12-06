@@ -19,6 +19,7 @@ var charge_full_s: float = 0.80
 var attach_range: float = 12.0
 var half_ext: float = 12.0
 var attach_action: String = "interact"  # Unified [E] hold-to-attach & release-to-launch across Lv.4 FINAL & Lv.5!
+var allow_bottom_attach: bool = false   # Only enabled in Lv.4 FINAL (4-wall rotated arena); disabled in Lv.5!
 
 var state: int = MoveState.FREE
 var is_dead: bool = false
@@ -42,6 +43,7 @@ var _charge_time: float = 0.0
 var _overload_timer: float = 0.0
 var _ignore_magnet_id: String = ""
 var _ignore_timer: float = 0.0
+var _interact_suppress_timer: float = 0.0
 var _launch_grace_timer: float = 0.0
 var _launch_was_vertical: bool = false
 var _repel_cooldown: Dictionary = {}  # pad_id -> remaining seconds
@@ -217,6 +219,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var target := _get_nearest_interactable()
 		if target and target.has_method("interact"):
 			get_viewport().set_input_as_handled()
+			_interact_suppress_timer = 0.25
 			target.interact(self)
 
 
@@ -229,13 +232,15 @@ func _physics_process(delta: float) -> void:
 		_ignore_timer = maxf(0.0, _ignore_timer - delta)
 		if _ignore_timer <= 0.0:
 			_ignore_magnet_id = ""
+	if _interact_suppress_timer > 0.0:
+		_interact_suppress_timer = maxf(0.0, _interact_suppress_timer - delta)
 	if _launch_grace_timer > 0.0:
 		_launch_grace_timer = maxf(0.0, _launch_grace_timer - delta)
 
 	for pid in _repel_cooldown.keys():
 		_repel_cooldown[pid] = maxf(0.0, float(_repel_cooldown[pid]) - delta)
 
-	var space_held := Input.is_action_pressed(attach_action)
+	var space_held := Input.is_action_pressed(attach_action) and _interact_suppress_timer <= 0.0
 
 	if state == MoveState.ATTACHED:
 		_process_attached(delta, space_held)
@@ -274,8 +279,14 @@ func _try_attach_magnet() -> bool:
 		var r: Rect2 = m["rect"]
 
 		var edge_pad := 14.0
+		# In Lv.5 (allow_bottom_attach == false): horizontal/1x1 embedded pads ONLY attach TOP (UP),
+		# and tall vertical strips ONLY attach LEFT/RIGHT! Prevents embedded pads from ever launching sideways!
+		var is_vert_strip := r.size.y > r.size.x * 1.15
+		var allow_top := allow_bottom_attach or not is_vert_strip
+		var allow_sides := allow_bottom_attach or is_vert_strip
+
 		# Top face (normal UP)
-		if position.x >= r.position.x - edge_pad and position.x <= r.end.x + edge_pad:
+		if allow_top and position.x >= r.position.x - edge_pad and position.x <= r.end.x + edge_pad:
 			var d_top := absf((position.y + half_ext) - r.position.y)
 			var snap_top := Vector2(clampf(position.x, r.position.x + 4.0, r.end.x - 4.0), r.position.y - half_ext)
 			if d_top <= attach_range and d_top < best_dist and is_snap_valid.call(snap_top):
@@ -284,8 +295,8 @@ func _try_attach_magnet() -> bool:
 				best_normal = Vector2.UP
 				best_snap = snap_top
 
-		# Bottom face (normal DOWN — blocked on floor magnets by is_snap_valid!)
-		if position.x >= r.position.x - edge_pad and position.x <= r.end.x + edge_pad:
+		# Bottom face (normal DOWN — ONLY enabled in Lv.4 FINAL 4-wall rotated arena!)
+		if allow_bottom_attach and position.x >= r.position.x - edge_pad and position.x <= r.end.x + edge_pad:
 			var d_bot := absf((position.y - half_ext) - r.end.y)
 			var snap_bot := Vector2(clampf(position.x, r.position.x + 4.0, r.end.x - 4.0), r.end.y + half_ext)
 			if d_bot <= attach_range and d_bot < best_dist and is_snap_valid.call(snap_bot):
@@ -295,7 +306,7 @@ func _try_attach_magnet() -> bool:
 				best_snap = snap_bot
 
 		# Right face (normal RIGHT)
-		if position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
+		if allow_sides and position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
 			var d_right := absf((position.x - half_ext) - r.end.x)
 			var snap_right := Vector2(r.end.x + half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
 			if d_right <= attach_range and d_right < best_dist and is_snap_valid.call(snap_right):
@@ -305,7 +316,7 @@ func _try_attach_magnet() -> bool:
 				best_snap = snap_right
 
 		# Left face (normal LEFT)
-		if position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
+		if allow_sides and position.y >= r.position.y - edge_pad and position.y <= r.end.y + edge_pad:
 			var d_left := absf((position.x + half_ext) - r.position.x)
 			var snap_left := Vector2(r.position.x - half_ext, clampf(position.y, r.position.y + 4.0, r.end.y - 4.0))
 			if d_left <= attach_range and d_left < best_dist and is_snap_valid.call(snap_left):
@@ -408,6 +419,7 @@ func _check_repel_pads() -> void:
 			var lift: float = float(pad.get("lift_cells", 0.0)) * cell_size
 			velocity = n * spd + Vector2(0.0, -lift)
 			state = MoveState.LAUNCHING
+			_launch_was_vertical = false
 			_launch_grace_timer = 0.12
 			if n.x != 0:
 				sprite.flip_h = n.x > 0

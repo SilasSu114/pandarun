@@ -29,8 +29,7 @@ func _ready() -> void:
 			player.set_physics_frozen(false)
 		if is_instance_valid(stage):
 			stage.allow_player_rotation = true
-		if current_room != "final":
-			_virus_active = true
+		_virus_active = true
 	)
 	shell.restart_requested.connect(func() -> void:
 		GameState.push_log("已重置当前挑战：%s" % current_room.to_upper())
@@ -86,7 +85,7 @@ func _build_virus_countdown_hud() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _virus_active or current_room == "final" or get_tree().paused:
+	if not _virus_active or get_tree().paused:
 		return
 	if not is_instance_valid(stage) or stage.is_rotating:
 		return
@@ -147,7 +146,7 @@ func _load_challenge(room_id: String, show_intro: bool) -> void:
 	_virus_active = false
 	_virus_timer = VIRUS_ROTATE_INTERVAL
 	_warned_this_cycle = false
-	_countdown_panel.visible = (room_id != "final")
+	_countdown_panel.visible = true
 
 	if is_instance_valid(stage):
 		stage.queue_free()
@@ -791,13 +790,18 @@ func _build_final(show_intro: bool = true) -> void:
 				core_lbl.text = "CORE HP: %d / 5" % core_hp["val"]
 				hsb.border_color = Color(1.0, 0.72, 0.22)
 				GameState.push_log("蓄力弹射贯穿病毒核心！剩余耐久：%d / 5" % core_hp["val"])
-				var ftw := core_sp.create_tween().set_loops(4)
-				ftw.tween_property(core_sp, "modulate", Color(2.0, 2.0, 2.0, 1.0), 0.08)
-				ftw.tween_property(core_sp, "modulate", Color.WHITE, 0.08)
-				await get_tree().create_timer(0.65).timeout
-				core_hp["invuln"] = false
+				var ftw := core_sp.create_tween().set_loops(12)
+				ftw.tween_property(core_sp, "modulate", Color(1.8, 1.8, 1.8, 0.55), 0.08)
+				ftw.tween_property(core_sp, "modulate", Color(1.0, 1.0, 1.0, 0.95), 0.08)
+				await get_tree().create_timer(2.0).timeout
+				if is_instance_valid(core_sp) and not core_hp["done"]:
+					if ftw and ftw.is_valid():
+						ftw.kill()
+					core_sp.modulate = Color.WHITE
+					core_hp["invuln"] = false
 			else:
 				core_hp["done"] = true
+				_virus_active = false
 				SaveManager.unlock_level(5)
 				core_sp.texture = tex_purified
 				hsb.border_color = Color(0.25, 1.0, 0.55)
@@ -819,9 +823,11 @@ func _build_final(show_intro: bool = true) -> void:
 	var mp := MagnetPlayer.new()
 	mp.configure_grid(STAGE_SIZE / 34.0)
 	mp.attach_action = "interact"  # Space = manual 90° rotate, E = wall attach & charge launch!
+	mp.allow_bottom_attach = true  # 4-wall rotated arena allows ceiling/bottom wall attach!
 	mp.position = _psd_rect_to_stage(418, 780, 442, 810).get_center()
 	mp.set_level_geometry(magnet_list, one_way_rects, solid_rects)
 	mp.died.connect(func() -> void:
+		_virus_active = false
 		GameState.push_log("[核心反击] 熊猫卫士受损！正在重置最终核心战...")
 		await get_tree().create_timer(0.50).timeout
 		_load_challenge("final", false)
@@ -829,7 +835,7 @@ func _build_final(show_intro: bool = true) -> void:
 	stage.add_child(mp)
 	player = mp
 
-	GameState.set_objective("最终核心战 (FINAL)：[SPACE] 手动旋转舞台，贴近四周墙体按住 [E] 吸附蓄力松手弹射（空中可 A/D 微调），穿透核心 5 次！")
+	GameState.set_objective("最终核心战 (FINAL)：每 2.5s 自动旋转（可按 [SPACE] 抢转），按住 [E] 吸附墙体蓄力弹射穿透核心 5 次！")
 	if show_intro:
 		mp.set_physics_frozen(true)
 		for pv in final_viruses:
@@ -840,6 +846,8 @@ func _build_final(show_intro: bool = true) -> void:
 					pv.set_physics_frozen(false)
 		, CONNECT_ONE_SHOT)
 		shell.show_dialogue([
-			{"speaker": "system", "text": "[新协议解锁：磁吸墙体 & 蓄力弹射]\n[SPACE] 手动顺时针旋转舞台；靠近四周墙体按住 [E] 吸附蓄力，松开 [E] 高速弹射（飞行中可用 A/D 微调方向）！"},
-			{"speaker": "panda", "text": "躲开巡逻病毒和四周红光，配合旋转与四面磁吸墙，蓄力弹射【穿透中央核心 5 次】彻底净化它！"}
+			{"speaker": "system", "text": "[新协议解锁：磁吸墙体 & 蓄力弹射]\n核心仍会每 2.5 秒强制旋转（也可按 [SPACE] 主动旋转）；靠近四周墙体按住 [E] 吸附蓄力，松开 [E] 高速弹射！"},
+			{"speaker": "panda", "text": "核心每次受击后有 2 秒无敌保护！躲开巡逻病毒和四周红光，蓄力弹射【穿透中央核心 5 次】彻底净化它！"}
 		])
+	else:
+		_virus_active = true
