@@ -255,7 +255,7 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 		bg.modulate = Color(0.52, 0.58, 0.68, 1.0)
 	else:
 		bg.texture = load(LV5_DIR + "user_accounts_bg.png")
-		bg.modulate = Color(0.42, 0.46, 0.54, 1.0)
+		bg.modulate = Color(0.84, 0.87, 0.92, 1.0)
 	var tsz := bg.texture.get_size()
 	bg.scale = Vector2(STAGE_SIZE / tsz.x, STAGE_SIZE / tsz.y)
 	stage.add_child(bg)
@@ -395,8 +395,8 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 			GameState.set_objective("权限控制中心：结合磁吸与悬停躲避受污染平台/扫描光束/病毒，依次触碰 R、W、X 权限开关")
 			shell.show_dialogue([
 				{"speaker": "panda", "text": "这里的东西全被锁上了…"},
-				{"speaker": "panda", "text": "用户的账号也被锁了，先把钥匙推过去吧"},
-				{"speaker": "panda", "text": "关掉这个文件夹，偶们就能回桌面了"}
+				{"speaker": "panda", "text": "偶的 读(R)、写(W)、执行(X) 权限全被吊销了，得把它们依次找回来！"},
+				{"speaker": "panda", "text": "小心污染平台和红光扫描，拿回全部权限再点红叉关掉这里，偶们就能回桌面了！"}
 			])
 
 
@@ -563,8 +563,8 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 # C2 SPECIFICS: R/W/X Switches + Corrupted T1 + Horizontal Scan Beam + Virus + Q
 # ==============================================================================
 func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects: Array[Rect2]) -> void:
-	# 1. Corrupted Platform T1: row 27, x=14..17 (3.0s warn -> 2.0s vanish -> restore; real Lv.4 Error Window art!)
-	var t_rect := _cell_rect(14, 27, 4, 1)
+	# 1. Corrupted Platform T1: row 27, x=16..19 (3.0s warn -> 2.0s vanish -> restore; real Lv.4 Error Window art!)
+	var t_rect := _cell_rect(16, 27, 4, 1)
 	one_way_rects.append(t_rect)
 	var t_body := _add_platform_rect(t_rect)
 	var t_cols: Array[CollisionShape2D] = []
@@ -695,7 +695,7 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	var q_tex: Texture2D = load("res://assets/levels/lv5_c2/close_x.png")
 	var q_panel := Sprite2D.new()
 	q_panel.texture = q_tex
-	var q_sc := 40.0 / maxf(q_tex.get_width(), 1.0)
+	var q_sc := 52.0 / maxf(q_tex.get_width(), 1.0)
 	q_panel.scale = Vector2(q_sc, q_sc)
 	q_panel.position = Vector2(q_pos.x, q_floor_y - 20.0)
 	q_panel.visible = false
@@ -1011,8 +1011,8 @@ func _build_c4(show_intro: bool) -> void:
 
 	player = MagnetPlayer.new()
 	player.configure_grid(CELL)
-	# Slightly lower C4 launch height (~20% lower peak) for tighter, cleaner vertical control
-	player.v_max = 25.0 * CELL
+	# Slightly lower C4 launch height for tighter, cleaner vertical control
+	player.v_max = 24.0 * CELL
 	player.v_min = 0.42 * player.v_max
 	player.position = _cell_center(3.0, 32.0)
 	player.set_level_geometry(magnet_list, one_way_rects, solid_rects, repel_list)
@@ -1150,9 +1150,9 @@ func _build_end() -> void:
 	bg.scale = Vector2(end_s, end_s)
 	stage.add_child(bg)
 
-	# Outer containment walls
+	# Outer containment walls — floor top sits flush on the blue XP taskbar top edge (stage_y = 362)!
 	var t := 48.0
-	_add_solid_rect(Rect2(Vector2(-480, 404), Vector2(960, t)), false)
+	_add_solid_rect(Rect2(Vector2(-480, 362.0), Vector2(960, 120.0)), false)
 	_add_solid_rect(Rect2(Vector2(-480, -480), Vector2(t, 960)), false)
 	_add_solid_rect(Rect2(Vector2(480 - t, -480), Vector2(t, 960)), false)
 
@@ -1225,7 +1225,7 @@ func _build_end() -> void:
 
 	player = MagnetPlayer.new()
 	player.configure_grid(46.0)
-	player.position = Vector2(-320, 372)
+	player.position = Vector2(-320, 336.0)
 	stage.add_child(player)
 	GameState.set_objective("最终一步：走到中央【VERIFY】按钮处，按 [E] 完成身份认证！")
 	GameState.push_log("已回到恢复正常的系统桌面！按下 VERIFY 完成身份验证。")

@@ -329,7 +329,7 @@ func _build_c1(show_intro: bool) -> void:
 		shell.show_dialogue([
 			{"speaker": "panda", "text": "偶们追到这里了……"},
 			{"speaker": "panda", "text": "这里的污染更严重了，看来核心就在附近"},
-			{"speaker": "panda", "text": "偶无法控制场景了，务必小心！"},
+			{"speaker": "panda", "text": "它们会控制场景旋转，务必小心！"},
 			{"speaker": "panda", "text": "继续解锁文件夹吧！躲开那些病毒！"}
 		])
 	else:
