@@ -1,6 +1,6 @@
 extends Control
 
-const BOOT_DURATION := 3.0
+const BOOT_DURATION := 4.4
 const FADE_TIME := 0.45
 const TRACK_W := 700.0
 const TRACK_H := 52.0
@@ -17,6 +17,7 @@ var _exiting: bool = false
 
 
 func _ready() -> void:
+	AudioManager.stop_bgm(0.3)
 	# Pure black CRT canvas
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)

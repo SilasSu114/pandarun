@@ -22,6 +22,7 @@ var _countdown_label: Label
 func _ready() -> void:
 	GameState.current_level = 4
 	GameState.reset_level_flags()
+	AudioManager.play_bgm("lv4_5")
 
 	shell = StageShell.new()
 	shell.dialogue_finished.connect(func() -> void:
@@ -156,9 +157,8 @@ func _load_challenge(room_id: String, show_intro: bool) -> void:
 	stage.position = Vector2(960, 540)
 	stage.rotation = 0.0
 	stage.rotation_steps = 0
-	# Only C1 and FINAL show an intro dialogue; C2/C3/C4 must keep Space rotation enabled immediately!
-	var has_intro_dlg := show_intro and (room_id == "c1" or room_id == "final")
-	stage.allow_player_rotation = not has_intro_dlg
+	# Every challenge (C1-C4 & FINAL) shows its story dialogue on first entry (show_intro = true)!
+	stage.allow_player_rotation = not show_intro
 	shell.set_rotation_angle(0)
 	stage.rotation_finished.connect(func(steps: int) -> void:
 		shell.set_rotation_angle(steps)
@@ -256,7 +256,7 @@ func _make_touch_folder(unlocked_tex: String, locked_tex: String, x1: float, y1:
 			AudioManager.play_sfx("clear")
 			GameState.request_glitch(0.65, 0.28)
 			GameState.push_log("进入下一个挑战：%s" % next_room.to_upper())
-			_load_challenge(next_room, false)
+			_load_challenge(next_room, true)
 	)
 	stage.add_child(area)
 
@@ -327,8 +327,10 @@ func _build_c1(show_intro: bool) -> void:
 	if show_intro:
 		player.set_physics_frozen(true)
 		shell.show_dialogue([
-			{"speaker": "system", "text": "[病毒干扰警告] 病毒正在后台每 2.5 秒强制顺时针旋转一次空间！\n四周红光边框触碰即死！"},
-			{"speaker": "panda", "text": "哼，想抢我的空间控制权？我也能按 [SPACE] 主动旋转和你抗衡！\n配合它的倒计时抢转落脚，避开巡逻病毒去碰蓝色开关！"}
+			{"speaker": "panda", "text": "偶们追到这里了……"},
+			{"speaker": "panda", "text": "这里的污染更严重了，看来核心就在附近"},
+			{"speaker": "panda", "text": "偶无法控制场景了，务必小心！"},
+			{"speaker": "panda", "text": "继续解锁文件夹吧！躲开那些病毒！"}
 		])
 	else:
 		_virus_active = true
@@ -337,7 +339,7 @@ func _build_c1(show_intro: bool) -> void:
 # ==============================================================================
 # C2: Corrupted Error Platforms (1.2s vanish / 2.0s restore)
 # ==============================================================================
-func _build_c2(_show_intro: bool) -> void:
+func _build_c2(show_intro: bool) -> void:
 	var dir := "res://assets/levels/lv4_c2/"
 	_add_full_sprite(stage, dir + "bg_only.png")
 	_add_full_sprite(stage, dir + "layer_09.png")
@@ -378,14 +380,22 @@ func _build_c2(_show_intro: bool) -> void:
 	shell.set_rotation_angle(2)
 	_spawn_player_at(506, 162)
 	player.rotation = -stage.rotation
-	_virus_active = true
 	GameState.set_objective("挑战 2/4：把握【Error 受污染平台】3 秒消失时机，触碰蓝色开关解锁文件夹")
+	if show_intro:
+		player.set_physics_frozen(true)
+		shell.show_dialogue([
+			{"speaker": "panda", "text": "！！不好"},
+			{"speaker": "panda", "text": "偶们好像被发现了，病毒在阻碍我们"},
+			{"speaker": "panda", "text": "它们设了陷阱，小心这里被污染的平台"}
+		])
+	else:
+		_virus_active = true
 
 
 # ==============================================================================
 # C3: Scanning Laser + Green Hidden Platforms
 # ==============================================================================
-func _build_c3(_show_intro: bool) -> void:
+func _build_c3(show_intro: bool) -> void:
 	var dir := "res://assets/levels/lv4_c3/"
 	_add_full_sprite(stage, dir + "bg_only.png")
 	_add_full_sprite(stage, dir + "layer_06.png")
@@ -450,14 +460,21 @@ func _build_c3(_show_intro: bool) -> void:
 	stage.add_child(laser)
 
 	_spawn_player_at(510, 845)
-	_virus_active = true
 	GameState.set_objective("挑战 3/4：躲避扫描红光，触碰右侧【绿色开关】揭开隐藏道路并进入文件夹")
+	if show_intro:
+		player.set_physics_frozen(true)
+		shell.show_dialogue([
+			{"speaker": "panda", "text": "这一层也有防火墙的扫描"},
+			{"speaker": "panda", "text": "而且上面没路了…先过去试试吧"}
+		])
+	else:
+		_virus_active = true
 
 
 # ==============================================================================
 # C4: Combined Gauntlet (Enemies + Error Platforms + Laser + Dual Switches)
 # ==============================================================================
-func _build_c4(_show_intro: bool) -> void:
+func _build_c4(show_intro: bool) -> void:
 	var dir := "res://assets/levels/lv4_c4/"
 	# Use clean final_bg so shifted red-circle platforms never leave old ghosts behind!
 	_add_full_sprite(stage, "res://assets/levels/lv4_c1/final_bg.png")
@@ -640,8 +657,16 @@ func _build_c4(_show_intro: bool) -> void:
 	stage.add_child(laser)
 
 	_spawn_player_at(590 + RX, 785 + RY)
-	_virus_active = true
 	GameState.set_objective("挑战 4/4（终极考验）：依次触发【绿色开关】与【青色开关】，突破所有阻碍直抵病毒核心！")
+	if show_intro:
+		player.set_physics_frozen(true)
+		shell.show_dialogue([
+			{"speaker": "panda", "text": "呼呼…终于到这里了"},
+			{"speaker": "panda", "text": "没猜错这里就是最后一层防线了"},
+			{"speaker": "panda", "text": "只差一步了！加快脚步！"}
+		])
+	else:
+		_virus_active = true
 
 
 # ==============================================================================
@@ -717,9 +742,7 @@ func _build_final(show_intro: bool = true) -> void:
 		final_viruses.append(pv)
 
 	# Central 3-State Virus Core using REAL GDD art assets (core_infected -> core_damaged -> core_purified)!
-	var tex_infected: Texture2D = load("res://assets/levels/lv4_c1/core_infected.png")
-	var tex_damaged: Texture2D = load("res://assets/levels/lv4_c1/core_damaged.png")
-	var tex_purified: Texture2D = load("res://assets/levels/lv4_c1/core_purified.png")
+	var tex_boss: Texture2D = load("res://assets/levels/lv4_c1/boss_core_psd.png")
 
 	var core_root := Node2D.new()
 	core_root.position = Vector2.ZERO
@@ -727,17 +750,13 @@ func _build_final(show_intro: bool = true) -> void:
 	stage.add_child(core_root)
 
 	var core_sp := Sprite2D.new()
-	core_sp.texture = tex_infected
-	var core_sc := 240.0 / maxf(tex_infected.get_width(), 1.0)
+	core_sp.texture = tex_boss
+	var core_sc := 268.0 / maxf(tex_boss.get_width(), 1.0)
 	core_sp.scale = Vector2(core_sc, core_sc)
 	core_root.add_child(core_sp)
 
-	var ctw := core_sp.create_tween().set_loops()
-	ctw.tween_property(core_sp, "scale", Vector2(core_sc * 1.05, core_sc * 1.05), 0.6).set_trans(Tween.TRANS_SINE)
-	ctw.tween_property(core_sp, "scale", Vector2(core_sc * 0.97, core_sc * 0.97), 0.6).set_trans(Tween.TRANS_SINE)
-
 	var hp_badge := PanelContainer.new()
-	hp_badge.position = Vector2(-72, 118)
+	hp_badge.position = Vector2(-72, 132)
 	hp_badge.size = Vector2(144, 34)
 	var hsb := StyleBoxFlat.new()
 	hsb.bg_color = Color(0.08, 0.04, 0.08, 0.88)
@@ -785,8 +804,6 @@ func _build_final(show_intro: bool = true) -> void:
 			AudioManager.play_sfx("clear", 0.15)
 			GameState.request_glitch(0.85, 0.32)
 			if core_hp["val"] > 0:
-				if core_hp["val"] <= 3:
-					core_sp.texture = tex_damaged
 				core_lbl.text = "CORE HP: %d / 5" % core_hp["val"]
 				hsb.border_color = Color(1.0, 0.72, 0.22)
 				GameState.push_log("蓄力弹射贯穿病毒核心！剩余耐久：%d / 5" % core_hp["val"])
@@ -803,7 +820,7 @@ func _build_final(show_intro: bool = true) -> void:
 				core_hp["done"] = true
 				_virus_active = false
 				SaveManager.unlock_level(5)
-				core_sp.texture = tex_purified
+				core_sp.modulate = Color(0.65, 1.35, 0.95, 0.92)
 				hsb.border_color = Color(0.25, 1.0, 0.55)
 				aura.color = Color(0.25, 1.0, 0.55, 0.95)
 				core_lbl.text = "PURIFIED! 100%"
@@ -835,6 +852,7 @@ func _build_final(show_intro: bool = true) -> void:
 	stage.add_child(mp)
 	player = mp
 
+	shell.set_interact_help("机关交互 / 吸附弹射")
 	GameState.set_objective("最终核心战 (FINAL)：每 2.5s 自动旋转（可按 [SPACE] 抢转），按住 [E] 吸附墙体蓄力弹射穿透核心 5 次！")
 	if show_intro:
 		mp.set_physics_frozen(true)
@@ -846,8 +864,8 @@ func _build_final(show_intro: bool = true) -> void:
 					pv.set_physics_frozen(false)
 		, CONNECT_ONE_SHOT)
 		shell.show_dialogue([
-			{"speaker": "system", "text": "[新协议解锁：磁吸墙体 & 蓄力弹射]\n核心仍会每 2.5 秒强制旋转（也可按 [SPACE] 主动旋转）；靠近四周墙体按住 [E] 吸附蓄力，松开 [E] 高速弹射！"},
-			{"speaker": "panda", "text": "核心每次受击后有 2 秒无敌保护！躲开巡逻病毒和四周红光，蓄力弹射【穿透中央核心 5 次】彻底净化它！"}
+			{"speaker": "panda", "text": "核心就在那里！"},
+			{"speaker": "panda", "text": "就是现在！打碎它！"}
 		])
 	else:
 		_virus_active = true

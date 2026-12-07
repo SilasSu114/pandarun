@@ -13,6 +13,7 @@ var current_room: String = "c1"  # "c1", "c2", "c3", "c4", "end"
 var _victory_layer: CanvasLayer
 
 var _collected_shards: Dictionary = {}  # key -> true (persists across C1-C4)
+var _room_shard_keys: Array[String] = []  # shards belonging to the current sub-room
 var _total_shards: int = 8
 var _current_magnet_status: String = "待机"
 
@@ -21,13 +22,15 @@ var _moving_magnets: Array[Dictionary] = []
 var _purge_active: bool = false
 var _purge_y: float = 0.0
 var _purge_node: Node2D = null
-var _end_security_card: PanelContainer = null
+var _end_security_card: Sprite2D = null
+var _end_verify_masks: Dictionary = {}
 var _purge_speed: float = 1.20 * CELL
 
 
 func _ready() -> void:
 	GameState.current_level = 5
 	GameState.reset_level_flags()
+	AudioManager.play_bgm("lv4_5")
 
 	shell = StageShell.new()
 	shell.dialogue_finished.connect(func() -> void:
@@ -95,6 +98,7 @@ func _physics_process(delta: float) -> void:
 func _load_sub_room(room_id: String, show_intro: bool) -> void:
 	current_room = room_id
 	GameState.current_sub_room = "lv5_" + room_id
+	_room_shard_keys.clear()
 	_moving_magnets.clear()
 	_purge_active = false
 	_purge_node = null
@@ -142,6 +146,51 @@ func _add_solid_rect(r: Rect2, one_way: bool = false) -> StaticBody2D:
 	return body
 
 
+func _add_platform_rect(r: Rect2) -> StaticBody2D:
+	# Pass-through from BELOW, solid on TOP, LEFT, and RIGHT (no sideways clipping!)
+	var body := StaticBody2D.new()
+	body.position = r.get_center()
+
+	# 1. Top landing surface (blocks falling down, lets player jump/launch up from below)
+	var sh_top := CollisionShape2D.new()
+	var rc_top := RectangleShape2D.new()
+	rc_top.size = r.size
+	sh_top.shape = rc_top
+	sh_top.one_way_collision = true
+	body.add_child(sh_top)
+
+	# 2. Left & Right side blockers (one-way inward so moving sideways never clips inside, while upward motion passes!)
+	var side_h := maxf(4.0, r.size.y - 6.0)
+	var sh_left := CollisionShape2D.new()
+	var rc_left := RectangleShape2D.new()
+	rc_left.size = Vector2(side_h, 6.0)
+	sh_left.shape = rc_left
+	sh_left.position = Vector2(-r.size.x * 0.5 + 3.0, 2.0)
+	sh_left.rotation = -PI * 0.5
+	sh_left.one_way_collision = true
+	body.add_child(sh_left)
+
+	var sh_right := CollisionShape2D.new()
+	var rc_right := RectangleShape2D.new()
+	rc_right.size = Vector2(side_h, 6.0)
+	sh_right.shape = rc_right
+	sh_right.position = Vector2(r.size.x * 0.5 - 3.0, 2.0)
+	sh_right.rotation = PI * 0.5
+	sh_right.one_way_collision = true
+	body.add_child(sh_right)
+
+	stage.add_child(body)
+	return body
+
+
+func _missing_room_shards() -> int:
+	var miss := 0
+	for k in _room_shard_keys:
+		if not _collected_shards.has(k):
+			miss += 1
+	return miss
+
+
 func _make_oneway_platform_visual(r: Rect2) -> NinePatchRect:
 	var np := NinePatchRect.new()
 	np.position = r.position
@@ -154,12 +203,11 @@ func _make_oneway_platform_visual(r: Rect2) -> NinePatchRect:
 		np.patch_margin_right = 112
 		np.patch_margin_bottom = 5
 	else:
-		np.texture = load("res://assets/levels/lv3_in1/platform_9slice.png")
+		np.texture = load("res://assets/levels/lv4_c1/xp_bar_plain.png")
 		np.patch_margin_left = 8
-		np.patch_margin_top = 8
+		np.patch_margin_top = 5
 		np.patch_margin_right = 8
-		np.patch_margin_bottom = 8
-		np.modulate = Color(0.26, 0.56, 1.0, 1.0)
+		np.patch_margin_bottom = 5
 	return np
 
 
@@ -258,14 +306,14 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 					var sx := 1 if p_start == 2 else p_start
 					var ex := (GRID_N - 1) if x == GRID_N - 2 else x
 					var pr := _cell_rect(sx, y, ex - sx, 1)
-					_add_solid_rect(pr, true)
+					_add_platform_rect(pr)
 					one_way_rects.append(pr)
 					stage.add_child(_make_oneway_platform_visual(pr))
 					p_start = -1
 		if p_start != -1:
 			var sx := 1 if p_start == 2 else p_start
 			var pr := _cell_rect(sx, y, (GRID_N - 1) - sx, 1)
-			_add_solid_rect(pr, true)
+			_add_platform_rect(pr)
 			one_way_rects.append(pr)
 			stage.add_child(_make_oneway_platform_visual(pr))
 
@@ -338,52 +386,43 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 		if is_c1:
 			GameState.set_objective("隔离区（无旋转）：贴近青色磁吸平台按住 [E] 吸附蓄力并松手弹射，靠近残留 FILE 按 [E] 删除")
 			shell.show_dialogue([
-				{"speaker": "system", "text": "[翻转场解除] 病毒核心已被破坏，逆转协议失效，世界恢复稳定重力！"},
-				{"speaker": "panda", "text": "不能再旋转场景了，但我的【磁吸协议】上线了！\n贴近青色磁吸平台按住 [E] 吸附蓄力，松手沿表面法线弹射，空中按住 [E] 还能接力吸附下一块！"},
-				{"speaker": "panda", "text": "这一关零致死，先练熟上弹、平弹和空中接力，把 3 份红色病毒残留 FILE 全部清掉！"}
+				{"speaker": "panda", "text": "好像…成功了？"},
+				{"speaker": "panda", "text": "等等，核心碎了，可它留下了好多东西"},
+				{"speaker": "panda", "text": "到处都是病毒的残留文件，道路全被堵住了"},
+				{"speaker": "panda", "text": "一个一个清掉它们，路才会重新连起来，露出我们需要的东西"}
 			])
 		else:
 			GameState.set_objective("权限控制中心：结合磁吸与悬停躲避受污染平台/扫描光束/病毒，依次触碰 R、W、X 权限开关")
 			shell.show_dialogue([
-				{"speaker": "system", "text": "[权限控制中心] 管理员的 读(R) / 写(W) / 执行(X) 三项权限已被吊销。"},
-				{"speaker": "panda", "text": "小心三道考验：蓄力过半越过红色污染平台、挂在磁吸条上【悬停】等红光扫过、再控制蓄力避开顶部巡逻病毒！"}
+				{"speaker": "panda", "text": "这里的东西全被锁上了…"},
+				{"speaker": "panda", "text": "用户的账号也被锁了，先把钥匙推过去吧"},
+				{"speaker": "panda", "text": "关掉这个文件夹，偶们就能回桌面了"}
 			])
 
 
-func _make_magnet_visual(r: Rect2, powered: bool) -> Control:
+func _make_magnet_visual(r: Rect2, powered: bool, overload: bool = false) -> Control:
 	var np := NinePatchRect.new()
-	np.texture = load("res://assets/levels/lv3_in1/platform_9slice.png")
 	np.position = r.position
 	np.size = r.size
-	np.patch_margin_left = 8
-	np.patch_margin_top = 8
-	np.patch_margin_right = 8
-	np.patch_margin_bottom = 8
+	np.patch_margin_left = 10
+	np.patch_margin_top = 10
+	np.patch_margin_right = 10
+	np.patch_margin_bottom = 10
 	np.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_apply_magnet_style(np, powered)
-
-	# Inner crisp magnet stripes (U-pole / chevron bars)
-	var is_vert := r.size.y > r.size.x
-	var stripe_count := maxi(1, int((r.size.y if is_vert else r.size.x) / CELL))
-	for i in range(stripe_count):
-		var stripe := ColorRect.new()
-		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if is_vert:
-			stripe.position = Vector2(6, float(i) * CELL + CELL * 0.35)
-			stripe.size = Vector2(maxf(4.0, r.size.x - 12.0), 4)
-		else:
-			stripe.position = Vector2(float(i) * CELL + CELL * 0.35, 6)
-			stripe.size = Vector2(4, maxf(4.0, r.size.y - 12.0))
-		stripe.color = Color(1.0, 1.0, 1.0, 0.62)
-		np.add_child(stripe)
+	_apply_magnet_style(np, powered, overload)
 	return np
 
 
-func _apply_magnet_style(p: Control, powered: bool) -> void:
-	if powered:
-		p.modulate = Color(0.38, 0.96, 1.0, 1.0)
-	else:
-		p.modulate = Color(0.46, 0.50, 0.56, 0.88)
+func _apply_magnet_style(p: Control, powered: bool, overload: bool = false) -> void:
+	var np := p as NinePatchRect
+	if np:
+		if not powered:
+			np.texture = load(LV5_DIR + "magnet_unpowered.png")
+		elif overload:
+			np.texture = load(LV5_DIR + "magnet_overload.png")
+		else:
+			np.texture = load(LV5_DIR + "magnet_powered.png")
+	p.modulate = Color.WHITE
 
 
 func _power_magnet(entry: Dictionary) -> void:
@@ -392,35 +431,29 @@ func _power_magnet(entry: Dictionary) -> void:
 	entry["powered"] = true
 	var p: Control = entry["panel"]
 	_apply_magnet_style(p, true)
-	# 0.3s bright cyan activation pulse (design.md §8.9)
-	p.modulate = Color(1.8, 2.0, 2.0, 1.0)
+	# 0.3s bright cyan activation pulse
+	p.modulate = Color(1.6, 1.85, 1.85, 1.0)
 	var tw := create_tween()
 	tw.tween_property(p, "modulate", Color.WHITE, 0.32).set_trans(Tween.TRANS_CUBIC)
 
 
 func _spawn_log_shard(shard_key: String, gx: float, gy: float) -> void:
+	if not _room_shard_keys.has(shard_key):
+		_room_shard_keys.append(shard_key)
 	if _collected_shards.has(shard_key):
 		return
 	var pos := _cell_center(gx, gy)
-	var panel := Panel.new()
-	panel.position = pos - Vector2(13, 13)
-	panel.size = Vector2(26, 26)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.86, 0.22, 0.96)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.border_color = Color.WHITE
-	sb.shadow_color = Color(1.0, 0.82, 0.15, 0.55)
-	sb.shadow_size = 5
-	panel.add_theme_stylebox_override("panel", sb)
-	stage.add_child(panel)
+	var sp := Sprite2D.new()
+	sp.texture = load("res://assets/levels/lv5_c2/log_shard.png")
+	var sc := 46.0 / maxf(sp.texture.get_height(), 1.0)
+	sp.scale = Vector2(sc, sc)
+	sp.position = pos
+	stage.add_child(sp)
 
-	# Bind looping tween directly to `panel` so freeing `panel` can NEVER hang Godot's Tween loop!
-	var tw := panel.create_tween().set_loops()
-	tw.tween_property(panel, "position:y", pos.y - 17.0, 0.65).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(panel, "position:y", pos.y - 11.0, 0.65).set_trans(Tween.TRANS_SINE)
+	# Bind looping tween directly to `sp` so freeing `sp` can NEVER hang Godot's Tween loop!
+	var tw := sp.create_tween().set_loops()
+	tw.tween_property(sp, "position:y", pos.y - 4.0, 0.65).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sp, "position:y", pos.y + 2.0, 0.65).set_trans(Tween.TRANS_SINE)
 
 	var area := Area2D.new()
 	area.position = pos
@@ -434,7 +467,7 @@ func _spawn_log_shard(shard_key: String, gx: float, gy: float) -> void:
 			_collected_shards[shard_key] = true
 			if tw and tw.is_valid():
 				tw.kill()
-			panel.queue_free()
+			sp.queue_free()
 			area.queue_free()
 			AudioManager.play_sfx("pickup")
 			GameState.push_log("收集到【系统日志碎片】(%d/%d)" % [_collected_shards.size(), _total_shards])
@@ -467,13 +500,19 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 	fsh.shape = frc
 	f_btn.add_child(fsh)
 	f_btn.interacted.connect(func(_p: Node) -> void:
-		if f_unlocked["val"]:
-			f_unlocked["val"] = false
-			f_btn.enabled = false
-			AudioManager.play_sfx("clear")
-			GameState.request_glitch(0.65, 0.28)
-			GameState.push_log("三份病毒 FILE 清理完毕！进入【权限控制中心 (C2)】")
-			_load_sub_room("c2", true)
+		if not f_unlocked["val"]:
+			return
+		var miss := _missing_room_shards()
+		if miss > 0:
+			AudioManager.play_sfx("death", 0.1)
+			GameState.push_log("本小关还有 %d 份【LOG】未收集！必须集齐本关全部 LOG 才能进入下一关！" % miss)
+			return
+		f_unlocked["val"] = false
+		f_btn.enabled = false
+		AudioManager.play_sfx("clear")
+		GameState.request_glitch(0.65, 0.28)
+		GameState.push_log("三份病毒 FILE 与全部 LOG 收集完毕！进入【权限控制中心 (C2)】")
+		_load_sub_room("c2", true)
 	)
 	stage.add_child(f_btn)
 
@@ -524,18 +563,20 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 # C2 SPECIFICS: R/W/X Switches + Corrupted T1 + Horizontal Scan Beam + Virus + Q
 # ==============================================================================
 func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects: Array[Rect2]) -> void:
-	# 1. Corrupted Platform T1: row 27, x=14..17 (3.0s warn -> 2.0s vanish -> restore; hitbox <= visual!)
+	# 1. Corrupted Platform T1: row 27, x=14..17 (3.0s warn -> 2.0s vanish -> restore; real Lv.4 Error Window art!)
 	var t_rect := _cell_rect(14, 27, 4, 1)
 	one_way_rects.append(t_rect)
-	var t_body := _add_solid_rect(t_rect, true)
-	var t_cs := t_body.get_child(0) as CollisionShape2D
-	var t_vis := _make_tile_panel(t_rect, Color(0.88, 0.16, 0.22, 0.94), Color(1.0, 0.55, 0.55), 2)
-	var t_lbl := Label.new()
-	t_lbl.text = "ERROR (3s)"
-	t_lbl.position = Vector2(8, 2)
-	t_lbl.add_theme_font_size_override("font_size", 14)
-	t_lbl.add_theme_color_override("font_color", Color.WHITE)
-	t_vis.add_child(t_lbl)
+	var t_body := _add_platform_rect(t_rect)
+	var t_cols: Array[CollisionShape2D] = []
+	for ch in t_body.get_children():
+		if ch is CollisionShape2D:
+			t_cols.append(ch)
+	var err_tex: Texture2D = load("res://assets/levels/lv5_c2/error_platform.png")
+	var t_vis := Sprite2D.new()
+	t_vis.texture = err_tex
+	var err_sc := t_rect.size.x / maxf(err_tex.get_width(), 1.0)
+	t_vis.scale = Vector2(err_sc, err_sc)
+	t_vis.position = Vector2(t_rect.get_center().x, t_rect.position.y + err_tex.get_height() * err_sc * 0.5)
 	stage.add_child(t_vis)
 
 	var t_state := {"active": false}
@@ -558,11 +599,13 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 			if is_instance_valid(t_vis):
 				tw.kill()
 				t_vis.modulate.a = 0.12
-				t_cs.set_deferred("disabled", true)
+				for c in t_cols:
+					c.set_deferred("disabled", true)
 			await get_tree().create_timer(2.0).timeout
 			if is_instance_valid(t_vis):
 				t_vis.modulate.a = 1.0
-				t_cs.set_deferred("disabled", false)
+				for c in t_cols:
+					c.set_deferred("disabled", false)
 				t_state["active"] = false
 	)
 	stage.add_child(t_sensor)
@@ -646,17 +689,16 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	vtw.tween_property(v_area, "position:x", v_p1.x, v_dur)
 	vtw.tween_property(v_area, "position:x", _cell_center(24.0, 11.0).x, v_dur * 0.5)
 
-	# 4. Close Button Q at (18, 11) — appears after X permission is restored!
+	# 4. Close Button Q at (18, 11) — real XP red X button, appears after X permission is restored!
 	var q_pos := _cell_center(18.0, 11.0)
 	var q_floor_y := q_pos.y + CELL * 0.5
-	var q_panel := _make_tile_panel(Rect2(Vector2(q_pos.x - 30.0, q_floor_y - 38.0), Vector2(60, 36)), Color(0.16, 0.85, 0.36, 0.96), Color.WHITE, 2)
+	var q_tex: Texture2D = load("res://assets/levels/lv5_c2/close_x.png")
+	var q_panel := Sprite2D.new()
+	q_panel.texture = q_tex
+	var q_sc := 40.0 / maxf(q_tex.get_width(), 1.0)
+	q_panel.scale = Vector2(q_sc, q_sc)
+	q_panel.position = Vector2(q_pos.x, q_floor_y - 20.0)
 	q_panel.visible = false
-	var qlbl := Label.new()
-	qlbl.text = "Close"
-	qlbl.position = Vector2(7, 6)
-	qlbl.add_theme_font_size_override("font_size", 17)
-	qlbl.add_theme_color_override("font_color", Color.WHITE)
-	q_panel.add_child(qlbl)
 	stage.add_child(q_panel)
 
 	var q_btn := InteractiveMechanism.new()
@@ -668,6 +710,12 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	qsh.shape = qrc
 	q_btn.add_child(qsh)
 	q_btn.interacted.connect(func(_p: Node) -> void:
+		var miss := _missing_room_shards()
+		if miss > 0:
+			AudioManager.play_sfx("death", 0.1)
+			GameState.push_log("本小关还有 %d 份【LOG】未收集！必须集齐本关全部 LOG 才能进入下一关！" % miss)
+			return
+		q_btn.enabled = false
 		AudioManager.play_sfx("clear")
 		GameState.request_glitch(0.75, 0.35)
 		GameState.push_log("权限控制中心通过！进入【内存总线 (C3)】……")
@@ -677,19 +725,24 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 
 	# 5. Three Touch-Activated Permission Switches (R, W, X) from state_gates
 	var perm_names := ["R 读", "W 写", "X 执行"]
+	var perm_textures := [
+		"res://assets/levels/lv5_c2/perm_r.png",
+		"res://assets/levels/lv5_c2/perm_w.png",
+		"res://assets/levels/lv5_c2/perm_x.png",
+	]
 	var gates: Array = mech.get("state_gates", [])
 	for idx in range(gates.size()):
 		var g: Dictionary = gates[idx]
 		var src: Array = g["source"]
 		var pos := _cell_center(float(src[0]), float(src[1]))
 		var sw_floor_y := pos.y + CELL * 0.5
-		var sw_panel := _make_tile_panel(Rect2(Vector2(pos.x - 17.0, sw_floor_y - 36.0), Vector2(34, 34)), Color(0.12, 0.72, 0.96, 0.96), Color.WHITE, 2)
-		var sw_lbl := Label.new()
-		sw_lbl.text = perm_names[idx].substr(0, 1)
-		sw_lbl.position = Vector2(9, 4)
-		sw_lbl.add_theme_font_size_override("font_size", 18)
-		sw_lbl.add_theme_color_override("font_color", Color.WHITE)
-		sw_panel.add_child(sw_lbl)
+		var sw_tex: Texture2D = load(perm_textures[idx])
+		var sw_panel := Sprite2D.new()
+		sw_panel.texture = sw_tex
+		sw_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var sw_sc := 42.0 / maxf(sw_tex.get_width(), 1.0)
+		sw_panel.scale = Vector2(sw_sc, sw_sc)
+		sw_panel.position = Vector2(pos.x, sw_floor_y - 21.0)
 		stage.add_child(sw_panel)
 
 		var sw_area := Area2D.new()
@@ -760,15 +813,20 @@ func _build_c3(show_intro: bool) -> void:
 	stage.add_child(m1_p)
 	magnet_list.append({"id": "C3_M1", "rect": m1_r, "powered": true, "panel": m1_p})
 
-	# Blue One-Way Platforms: P1 (mid-right), P2 (mid-left, extends past MV2), P3 (top exit)
+	# Blue Platforms: P1 & P2 pass-through from below; P3 (top exit) is FULL 4-sided solid so player MUST use R2 repel pad!
 	for pr in [
 		_cell_rect(15, 24, 13, 1),
 		_cell_rect(4, 14, 16, 1),
-		_cell_rect(9, 6, 15, 1),
 	]:
-		_add_solid_rect(pr, true)
+		_add_platform_rect(pr)
 		one_way_rects.append(pr)
 		stage.add_child(_make_oneway_platform_visual(pr))
+
+	var p3_r := _cell_rect(9, 6, 15, 1)
+	_add_solid_rect(p3_r, false)
+	solid_rects.append(p3_r)
+	one_way_rects.append(p3_r)
+	stage.add_child(_make_oneway_platform_visual(p3_r))
 
 	# Purple Repel Pinball Pads:
 	# R1 (4..6, 21..22): catches upward launch from M1 and bounces RIGHT onto P1!
@@ -776,11 +834,11 @@ func _build_c3(show_intro: bool) -> void:
 	# R2 (29..30, 7..11): catches rightward launch from vertical rail MV2 and bounces UP-LEFT onto P3!
 	repel_list.append(_make_repel_pad("C3_R2", _cell_rect(29, 7, 2, 5), Vector2.LEFT, 14.5, 19.5, "⇐"))
 
-	# Moving Magnet Rails (one-way collision so player never bonks head or gets blocked):
+	# Moving Magnet Rails (full 4-sided solid collision; MV2 stops cleanly below P3!):
 	# MV1: Horizontal slider gliding row 22 (2 cells above P1 -> easy W jump!), x=12..25
 	magnet_list.append(_make_moving_magnet("C3_MV1", _cell_rect(24, 22, 3, 1), _cell_center(25.0, 22.0), _cell_center(12.0, 22.0), 4.6))
-	# MV2: Vertical slider gliding col 16, y=8..12 (walk to P2 right end x=17.5 to attach RIGHT face -> launch into R2!)
-	magnet_list.append(_make_moving_magnet("C3_MV2", _cell_rect(16, 11, 1, 3), _cell_center(16.0, 12.0), _cell_center(16.0, 8.0), 3.8))
+	# MV2: Vertical slider gliding col 16, y=9..11.5 (never crushes player on P2 -> attach RIGHT face & launch into R2!)
+	magnet_list.append(_make_moving_magnet("C3_MV2", _cell_rect(16, 11, 1, 3), _cell_center(16.0, 11.5), _cell_center(16.0, 9.0), 3.8))
 
 	# 2 Optional Log Shards on fun bounce arcs
 	_spawn_log_shard("c3_11_20", 11, 20)
@@ -800,13 +858,19 @@ func _build_c3(show_intro: bool) -> void:
 
 	var ex_btn := InteractiveMechanism.new()
 	ex_btn.position = ex_pos
-	ex_btn.one_shot = true
+	ex_btn.one_shot = false
 	var exsh := CollisionShape2D.new()
 	var exrc := RectangleShape2D.new()
 	exrc.size = Vector2(CELL * 2.4, CELL * 2.0)
 	exsh.shape = exrc
 	ex_btn.add_child(exsh)
 	ex_btn.interacted.connect(func(_p: Node) -> void:
+		var miss := _missing_room_shards()
+		if miss > 0:
+			AudioManager.play_sfx("death", 0.1)
+			GameState.push_log("本小关还有 %d 份【LOG】未收集！必须集齐本关全部 LOG 才能进入下一关！" % miss)
+			return
+		ex_btn.enabled = false
 		AudioManager.play_sfx("clear")
 		GameState.request_glitch(0.75, 0.3)
 		GameState.push_log("成功穿越内存总线！进入最终高潮【防火墙自毁逃生 (C4)】！")
@@ -870,25 +934,25 @@ func _build_c4(show_intro: bool) -> void:
 	stage.add_child(m0_p)
 	magnet_list.append({"id": "C4_M0", "rect": m0_r, "powered": true, "panel": m0_p})
 
-	# One-way stepping platforms: P1 (row 25), P2 (row 17), P3 (top escape row 8)
+	# Stepping platforms (pass-through from below, solid top/left/right): P1, P2, P3
 	for pr in [
 		_cell_rect(16, 25, 11, 1),
 		_cell_rect(6, 17, 10, 1),
 		_cell_rect(16, 8, 14, 1),
 	]:
-		_add_solid_rect(pr, true)
+		_add_platform_rect(pr)
 		one_way_rects.append(pr)
 		stage.add_child(_make_oneway_platform_visual(pr))
 
-	# 5 Orange 1.5s Overload Magnet Strips/Pads — fast pinball chain climb!
-	# Step 1: OV1 (col 7, y=21..25) -> launch RIGHT onto P1
-	magnet_list.append(_make_overload_magnet("C4_OV1", _cell_rect(7, 21, 1, 5), 1.5, one_way_rects))
-	# Step 2: OV2 pad on P1 (20..22, 25) -> launch UP into OV3 (col 23, y=13..17) -> launch LEFT onto P2
+	# 5 Orange 1.5s Overload Magnet Strips/Pads — vertical strips glide gently up & down!
+	# Step 1: OV1 (col 7, moving vertically y=22.0..24.6) -> launch RIGHT onto P1
+	magnet_list.append(_make_moving_overload_magnet("C4_OV1", _cell_rect(7, 21, 1, 5), _cell_center(7.0, 22.0), _cell_center(7.0, 24.6), 3.6, 1.5))
+	# Step 2: OV2 pad on P1 (20..22, 25) -> launch UP into moving OV3 (col 23, y=14.2..16.8) -> launch LEFT onto P2
 	magnet_list.append(_make_overload_magnet("C4_OV2", _cell_rect(20, 25, 3, 1), 1.5, one_way_rects))
-	magnet_list.append(_make_overload_magnet("C4_OV3", _cell_rect(23, 13, 1, 5), 1.5, one_way_rects))
-	# Step 3: OV4 pad on P2 (8..10, 17) -> launch UP into OV5 (col 7, y=4..8) -> launch RIGHT onto P3!
+	magnet_list.append(_make_moving_overload_magnet("C4_OV3", _cell_rect(23, 13, 1, 5), _cell_center(23.0, 14.2), _cell_center(23.0, 16.8), 3.4, 1.5))
+	# Step 3: OV4 pad on P2 (8..10, 17) -> launch UP into moving OV5 (col 7, y=6.2..8.4) -> launch RIGHT onto P3!
 	magnet_list.append(_make_overload_magnet("C4_OV4", _cell_rect(8, 17, 3, 1), 1.5, one_way_rects))
-	magnet_list.append(_make_overload_magnet("C4_OV5", _cell_rect(7, 4, 1, 5), 1.5, one_way_rects))
+	magnet_list.append(_make_moving_overload_magnet("C4_OV5", _cell_rect(7, 4, 1, 5), _cell_center(7.0, 6.2), _cell_center(7.0, 8.4), 3.2, 1.5))
 
 	# Bonus final Log Shard #8 on top right
 	_spawn_log_shard("c4_27_6", 27, 6)
@@ -907,13 +971,19 @@ func _build_c4(show_intro: bool) -> void:
 
 	var esc_btn := InteractiveMechanism.new()
 	esc_btn.position = esc_pos
-	esc_btn.one_shot = true
+	esc_btn.one_shot = false
 	var esh := CollisionShape2D.new()
 	var erc := RectangleShape2D.new()
 	erc.size = Vector2(CELL * 3.0, CELL * 2.2)
 	esh.shape = erc
 	esc_btn.add_child(esh)
 	esc_btn.interacted.connect(func(_p: Node) -> void:
+		var miss := _missing_room_shards()
+		if miss > 0:
+			AudioManager.play_sfx("death", 0.1)
+			GameState.push_log("本小关还有 %d 份【LOG】未收集！请先拿取右侧 LOG 再逃生！" % miss)
+			return
+		esc_btn.enabled = false
 		_purge_active = false
 		AudioManager.play_sfx("clear")
 		GameState.request_glitch(0.85, 0.35)
@@ -941,6 +1011,9 @@ func _build_c4(show_intro: bool) -> void:
 
 	player = MagnetPlayer.new()
 	player.configure_grid(CELL)
+	# Slightly lower C4 launch height (~20% lower peak) for tighter, cleaner vertical control
+	player.v_max = 25.0 * CELL
+	player.v_min = 0.42 * player.v_max
 	player.position = _cell_center(3.0, 32.0)
 	player.set_level_geometry(magnet_list, one_way_rects, solid_rects, repel_list)
 	player.first_launch_started.connect(func() -> void:
@@ -1001,8 +1074,7 @@ func _make_moving_magnet(mid: String, start_rect: Rect2, p1: Vector2, p2: Vector
 func _make_overload_magnet(mid: String, r: Rect2, limit_s: float, one_way_rects: Array[Rect2]) -> Dictionary:
 	_add_solid_rect(r, false)
 	one_way_rects.append(r)
-	var panel := _make_magnet_visual(r, true)
-	panel.modulate = Color(1.0, 0.56, 0.18, 1.0)
+	var panel := _make_magnet_visual(r, true, true)
 	stage.add_child(panel)
 
 	var entry := {"id": mid, "rect": r, "powered": true, "panel": panel, "overload_limit": limit_s}
@@ -1012,122 +1084,140 @@ func _make_overload_magnet(mid: String, r: Rect2, limit_s: float, one_way_rects:
 		await get_tree().create_timer(1.2).timeout
 		if is_instance_valid(panel):
 			entry["powered"] = true
-			panel.modulate = Color(1.0, 0.56, 0.18, 1.0)
+			_apply_magnet_style(panel, true, true)
 	return entry
 
 
-func _make_repel_pad(pid: String, r: Rect2, normal: Vector2, speed_cells: float, lift_cells: float, glyph: String) -> Dictionary:
-	var panel := _make_tile_panel(r, Color(0.72, 0.12, 0.88, 0.94), Color(1.0, 0.65, 1.0), 3)
-	var lbl := Label.new()
-	lbl.text = glyph
-	lbl.position = Vector2(r.size.x * 0.5 - 14, r.size.y * 0.5 - 20)
-	lbl.add_theme_font_size_override("font_size", 30)
-	lbl.add_theme_color_override("font_color", Color.WHITE)
-	panel.add_child(lbl)
+func _make_moving_overload_magnet(mid: String, start_rect: Rect2, p1: Vector2, p2: Vector2, period: float, limit_s: float) -> Dictionary:
+	# Glowing hazard-orange rail track behind moving overload strip
+	var rail := Line2D.new()
+	rail.points = PackedVector2Array([p1, p2])
+	rail.width = 4.0
+	rail.default_color = Color(1.0, 0.52, 0.16, 0.55)
+	stage.add_child(rail)
+
+	var body := AnimatableBody2D.new()
+	body.sync_to_physics = false
+	body.position = p1
+	var sh := CollisionShape2D.new()
+	sh.one_way_collision = true
+	var rc := RectangleShape2D.new()
+	rc.size = start_rect.size
+	sh.shape = rc
+	body.add_child(sh)
+	stage.add_child(body)
+
+	var r0 := Rect2(p1 - start_rect.size * 0.5, start_rect.size)
+	var panel := _make_magnet_visual(r0, true, true)
 	stage.add_child(panel)
-	return {"id": pid, "rect": r, "normal": normal, "speed_cells": speed_cells, "lift_cells": lift_cells, "panel": panel}
+
+	var entry := {"id": mid, "rect": r0, "powered": true, "panel": panel, "delta_pos": Vector2.ZERO, "overload_limit": limit_s}
+	entry["on_overheat"] = func() -> void:
+		entry["powered"] = false
+		_apply_magnet_style(panel, false)
+		await get_tree().create_timer(1.2).timeout
+		if is_instance_valid(panel):
+			entry["powered"] = true
+			_apply_magnet_style(panel, true, true)
+	_moving_magnets.append({"body": body, "entry": entry, "p1": p1, "p2": p2, "period": period, "t": 0.0})
+	return entry
+
+
+func _make_repel_pad(pid: String, r: Rect2, normal: Vector2, speed_cells: float, lift_cells: float, _glyph: String) -> Dictionary:
+	var tr := TextureRect.new()
+	tr.position = r.position
+	tr.size = r.size
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if normal.x >= 0.0:
+		tr.texture = load("res://assets/levels/lv5_c2/repel_pad_right.png")
+	else:
+		tr.texture = load("res://assets/levels/lv5_c2/repel_pad_left.png")
+	stage.add_child(tr)
+	return {"id": pid, "rect": r, "normal": normal, "speed_cells": speed_cells, "lift_cells": lift_cells, "panel": tr}
 
 
 # ==============================================================================
 # END: RESTORED DESKTOP + SYSTEM VERIFICATION FINALE (Preserved!)
 # ==============================================================================
 func _build_end() -> void:
+	# Smoothly fade out tense Lv.4-5 combat BGM as we return to the peaceful restored desktop
+	AudioManager.stop_bgm(1.5)
+	var end_s := STAGE_SIZE / 1024.0
 	var bg := Sprite2D.new()
-	bg.texture = load("res://assets/ui/menu_1x1_clean.png")
-	var tsz := bg.texture.get_size()
-	bg.scale = Vector2(STAGE_SIZE / tsz.x, STAGE_SIZE / tsz.y)
+	bg.texture = load("res://assets/levels/lv5_end/end_bg.png")
+	bg.scale = Vector2(end_s, end_s)
 	stage.add_child(bg)
 
 	# Outer containment walls
 	var t := 48.0
-	_add_solid_rect(Rect2(Vector2(-480, 420), Vector2(960, t)), false)
+	_add_solid_rect(Rect2(Vector2(-480, 404), Vector2(960, t)), false)
 	_add_solid_rect(Rect2(Vector2(-480, -480), Vector2(t, 960)), false)
 	_add_solid_rect(Rect2(Vector2(480 - t, -480), Vector2(t, 960)), false)
 
-	# Authentic SECURITY CENTER / SYSTEM VERIFICATION panel (hidden until VERIFY is pressed!)
-	var card := PanelContainer.new()
-	card.position = Vector2(-340, -250)
-	card.size = Vector2(680, 410)
-	card.visible = false
-	_end_security_card = card
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.97, 0.99, 0.97, 0.95)
-	sb.border_width_left = 5
-	sb.border_width_top = 5
-	sb.border_width_right = 5
-	sb.border_width_bottom = 5
-	sb.border_color = Color(0.16, 0.82, 0.36, 1.0)
-	sb.shadow_color = Color(0.0, 0.35, 0.15, 0.35)
-	sb.shadow_size = 12
-	card.add_theme_stylebox_override("panel", sb)
+	# Authentic PSD SYSTEM VERIFICATION window (hidden until VERIFY is pressed!)
+	var win_sp := Sprite2D.new()
+	win_sp.texture = load("res://assets/levels/lv5_end/end_verify_window.png")
+	win_sp.position = Vector2(14.8, 5.6)
+	win_sp.scale = Vector2(end_s, end_s)
+	win_sp.visible = false
+	_end_security_card = win_sp
+	stage.add_child(win_sp)
 
-	var root_v := VBoxContainer.new()
-	card.add_child(root_v)
+	# Pixel-matched Win98 body gray masks over the 3 check rows + footer for line-by-line self-check reveal!
+	const WIN_BG := Color(211.0 / 255.0, 207.0 / 255.0, 204.0 / 255.0, 1.0)
+	var half_w := 626.0 * 0.5
+	var half_h := 435.0 * 0.5
+	var row_masks: Array = []
+	for rb in [
+		[112.0, 146.0],  # 感染文件 -> 已清除
+		[152.0, 186.0],  # 病毒核心 -> 已破坏
+		[192.0, 234.0],  # 管理员权限 -> 已恢复
+	]:
+		var y1: float = rb[0]
+		var y2: float = rb[1]
+		var lm := ColorRect.new()
+		lm.position = Vector2(218.0 - half_w, y1 - half_h)
+		lm.size = Vector2(194.0, y2 - y1)
+		lm.color = WIN_BG
+		win_sp.add_child(lm)
 
-	var title_bar := PanelContainer.new()
-	var tb_sb := StyleBoxFlat.new()
-	tb_sb.bg_color = Color(0.14, 0.78, 0.34, 1.0)
-	tb_sb.content_margin_left = 14
-	tb_sb.content_margin_top = 8
-	tb_sb.content_margin_bottom = 8
-	title_bar.add_theme_stylebox_override("panel", tb_sb)
-	var tb_lbl := Label.new()
-	tb_lbl.text = "SECURITY CENTER // 熊猫卫士身份验证"
-	tb_lbl.add_theme_color_override("font_color", Color.WHITE)
-	tb_lbl.add_theme_font_size_override("font_size", 22)
-	title_bar.add_child(tb_lbl)
-	root_v.add_child(title_bar)
+		var rm := ColorRect.new()
+		rm.position = Vector2(412.0 - half_w, y1 - half_h)
+		rm.size = Vector2(186.0, y2 - y1)
+		rm.color = WIN_BG
+		var chk_lbl := Label.new()
+		chk_lbl.text = "自检中..."
+		chk_lbl.position = Vector2(14.0, 2.0)
+		chk_lbl.add_theme_font_size_override("font_size", 21)
+		chk_lbl.add_theme_color_override("font_color", Color(0.68, 0.42, 0.04))
+		chk_lbl.visible = false
+		rm.add_child(chk_lbl)
+		win_sp.add_child(rm)
+		row_masks.append({"left": lm, "right": rm, "chk": chk_lbl})
 
-	var body_h := HBoxContainer.new()
-	body_h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_h.add_theme_constant_override("separation", 24)
-	root_v.add_child(body_h)
+	var footer_mask := ColorRect.new()
+	footer_mask.position = Vector2(218.0 - half_w, 274.0 - half_h)
+	footer_mask.size = Vector2(380.0, 74.0)
+	footer_mask.color = WIN_BG
+	win_sp.add_child(footer_mask)
+	_end_verify_masks = {"rows": row_masks, "footer": footer_mask}
 
-	var left_banner := Label.new()
-	left_banner.text = "熊\n猫\n卫\n士"
-	left_banner.custom_minimum_size = Vector2(120, 0)
-	left_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	left_banner.add_theme_font_size_override("font_size", 46)
-	left_banner.add_theme_color_override("font_color", Color(0.1, 0.65, 0.28))
-	body_h.add_child(left_banner)
-
-	var checklist := Label.new()
-	checklist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	checklist.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	checklist.text = "● 感染文件 .......... [ 已清除 ]\n● 病毒核心 .......... [ 已破坏 ]\n● 管理员权限 ........ [ 已恢复 ]\n\nSYSTEM RESTORED\nWELCOME BACK, PANDA GUARDIAN"
-	checklist.add_theme_font_size_override("font_size", 24)
-	checklist.add_theme_color_override("font_color", Color(0.08, 0.38, 0.18))
-	body_h.add_child(checklist)
-	stage.add_child(card)
-
-	var ver_pos := Vector2(0, 355)
-	var ver_panel := PanelContainer.new()
-	ver_panel.position = ver_pos - Vector2(110, 34)
-	ver_panel.size = Vector2(220, 68)
-	var vsb := StyleBoxFlat.new()
-	vsb.bg_color = Color(0.16, 0.88, 0.38, 0.98)
-	vsb.border_width_left = 4
-	vsb.border_width_top = 4
-	vsb.border_width_right = 4
-	vsb.border_width_bottom = 4
-	vsb.border_color = Color.WHITE
-	ver_panel.add_theme_stylebox_override("panel", vsb)
-	var vlbl := Label.new()
-	vlbl.text = "VERIFY / 身份认证"
-	vlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vlbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	vlbl.add_theme_font_size_override("font_size", 22)
-	vlbl.add_theme_color_override("font_color", Color.WHITE)
-	ver_panel.add_child(vlbl)
-	stage.add_child(ver_panel)
+	# Authentic PSD VERIFY button (visible immediately on the clean restored desktop!)
+	var ver_pos := Vector2(17.6, 331.2)
+	var ver_sp := Sprite2D.new()
+	ver_sp.texture = load("res://assets/levels/lv5_end/end_verify_btn.png")
+	ver_sp.position = ver_pos
+	ver_sp.scale = Vector2(end_s, end_s)
+	stage.add_child(ver_sp)
 
 	var ver_btn := InteractiveMechanism.new()
 	ver_btn.position = ver_pos
 	ver_btn.one_shot = true
 	var vsh := CollisionShape2D.new()
 	var vrc := RectangleShape2D.new()
-	vrc.size = Vector2(240, 96)
+	vrc.size = Vector2(260, 110)
 	vsh.shape = vrc
 	ver_btn.add_child(vsh)
 	ver_btn.interacted.connect(_on_verify_completed)
@@ -1135,25 +1225,26 @@ func _build_end() -> void:
 
 	player = MagnetPlayer.new()
 	player.configure_grid(46.0)
-	player.position = Vector2(-320, 385)
+	player.position = Vector2(-320, 372)
 	stage.add_child(player)
-	GameState.set_objective("最终一步：走到中央绿色【VERIFY】按钮处，按 [E] 完成身份认证！")
+	GameState.set_objective("最终一步：走到中央【VERIFY】按钮处，按 [E] 完成身份认证！")
 	GameState.push_log("已回到恢复正常的系统桌面！按下 VERIFY 完成身份验证。")
 
 
 func _on_verify_completed(_p: Node) -> void:
-	AudioManager.play_sfx("clear")
+	AudioManager.play_sfx("victory", 0.0)
+	AudioManager.play_bgm("victory", -7.5, 2.2)
 	player.set_physics_frozen(true)
 	GameState.request_glitch(0.6, 0.3)
 
-	# 1. Pop in SECURITY CENTER verification window first!
+	# 1. Pop in authentic PSD SYSTEM VERIFICATION window first!
 	if is_instance_valid(_end_security_card):
+		var target_scale := Vector2(STAGE_SIZE / 1024.0, STAGE_SIZE / 1024.0)
 		_end_security_card.visible = true
-		_end_security_card.pivot_offset = _end_security_card.size * 0.5
-		_end_security_card.scale = Vector2(0.76, 0.76)
+		_end_security_card.scale = target_scale * 0.76
 		_end_security_card.modulate.a = 0.0
 		var ctw := _end_security_card.create_tween().set_parallel(true)
-		ctw.tween_property(_end_security_card, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ctw.tween_property(_end_security_card, "scale", target_scale, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		ctw.tween_property(_end_security_card, "modulate:a", 1.0, 0.22)
 
 	var p := CPUParticles2D.new()
@@ -1170,12 +1261,53 @@ func _on_verify_completed(_p: Node) -> void:
 	stage.add_child(p)
 	p.emitting = true
 
-	# 2. Let player see the SECURITY CENTER window cleanly, then pop up the ending dialogue!
-	await get_tree().create_timer(0.85).timeout
+	# 2. Run line-by-line self-check confirmation on the PSD SYSTEM VERIFICATION window!
+	await get_tree().create_timer(0.42).timeout
+	var rows: Array = _end_verify_masks.get("rows", [])
+	for r in rows:
+		var lm: ColorRect = r["left"]
+		var rm: ColorRect = r["right"]
+		var chk: Label = r["chk"]
+		if not is_instance_valid(lm) or not is_instance_valid(rm):
+			break
+		# Reveal item name + blink "自检中..."
+		lm.visible = false
+		chk.visible = true
+		AudioManager.play_sfx("ui_click", 0.05)
+		await get_tree().create_timer(0.36).timeout
+		if not is_instance_valid(rm):
+			break
+		# Reveal confirmed blue PSD status ("已清除" / "已破坏" / "已恢复") with subtle green flash!
+		chk.visible = false
+		rm.color = Color(0.32, 1.0, 0.56, 0.62)
+		AudioManager.play_sfx("pickup", 0.06, -2.0)
+		var ftw := rm.create_tween()
+		ftw.tween_property(rm, "color:a", 0.0, 0.24).set_trans(Tween.TRANS_SINE)
+		ftw.finished.connect(func() -> void:
+			if is_instance_valid(rm):
+				rm.visible = false
+		)
+		await get_tree().create_timer(0.26).timeout
+
+	# Reveal "SYSTEM RESTORED / WELCOME BACK PANDA GUARDIAN"
+	var footer_mask: ColorRect = _end_verify_masks.get("footer")
+	if is_instance_valid(footer_mask):
+		AudioManager.play_sfx("clear", 0.0)
+		var btw := footer_mask.create_tween()
+		btw.tween_property(footer_mask, "color:a", 0.0, 0.42).set_trans(Tween.TRANS_SINE)
+		btw.finished.connect(func() -> void:
+			if is_instance_valid(footer_mask):
+				footer_mask.visible = false
+		)
+		await get_tree().create_timer(0.65).timeout
+
+	# 3. Pop up the ending dialogue, then credits!
 	shell.dialogue_finished.connect(_show_victory_credits, CONNECT_ONE_SHOT)
 	shell.show_dialogue([
-		{"speaker": "system", "text": "[身份验证通过 // VERIFIED]\n签名库已更新至最新版本。老牌杀毒程序“熊猫卫士”正式恢复系统最高守护权限！"},
-		{"speaker": "panda", "text": "终于洗清冤屈、把真正的病毒彻底清理干净了！\n谢谢你一路陪我逆转空间、磁吸突围、修回日志——系统现在很安全！"}
+		{"speaker": "panda", "text": "到了……这就是最后的认证界面"},
+		{"speaker": "panda", "text": "偶等这一天等好久了…都快不记得干净的电脑是什么样了"},
+		{"speaker": "panda", "text": "按下它吧，偶的身份需要有泥作证"},
+		{"speaker": "panda", "text": "谢谢你！"}
 	])
 
 

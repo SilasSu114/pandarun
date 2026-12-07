@@ -426,7 +426,7 @@ func _check_repel_pads() -> void:
 			_emit_dust()
 			AudioManager.play_sfx("pickup", 0.15)
 			GameState.request_glitch(0.28, 0.14)
-			var panel: Panel = pad.get("panel")
+			var panel: CanvasItem = pad.get("panel")
 			if is_instance_valid(panel):
 				panel.modulate = Color(2.0, 1.4, 2.0, 1.0)
 				var tw := panel.create_tween()

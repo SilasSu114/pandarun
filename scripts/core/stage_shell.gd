@@ -9,6 +9,7 @@ var _log_label: RichTextLabel
 var _objective_label: Label
 var _angle_label: Label
 var _space_help_label: Label
+var _interact_help_label: Label
 var _status_badge: Label
 var _crt_rect: ColorRect
 var _dialogue_root: Control
@@ -20,18 +21,63 @@ var _typing_tween: Tween
 var _current_full_text: String = ""
 var _is_typing: bool = false
 var _pause_root: Control
+var _manual_paused: bool = false
+var _dialogue_paused: bool = false
+var _last_stage_sig: String = ""
+
+const SUB_ROOM_LABELS := {
+	"lv1_circuit": "底层电路板",
+	"lv2_desktop": "混乱电脑桌面",
+	"lv3_out": "表世界 (OUT)",
+	"lv3_in1": "里世界 1 (IN1)",
+	"lv3_in2": "里世界 2 (IN2)",
+	"lv4_c1": "挑战 1 (C1)",
+	"lv4_c2": "挑战 2 (C2)",
+	"lv4_c3": "挑战 3 (C3)",
+	"lv4_c4": "挑战 4 (C4)",
+	"lv4_final": "最终核心战 (FINAL)",
+	"lv5_c1": "隔离区 (C1)",
+	"lv5_c2": "权限中心 (C2)",
+	"lv5_c3": "内存总线 (C3)",
+	"lv5_c4": "防火墙逃生 (C4)",
+	"lv5_end": "系统恢复 (END)",
+}
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_theme = Y2KTheme.build_theme()
 	_build_backdrop()
 	_build_hud()
 	_build_dialogue_box()
 	_build_pause_menu()
 	_build_crt_overlay()
+	_refresh_stage_badge()
 	GameState.status_log_updated.connect(_on_log)
 	GameState.objective_updated.connect(_on_objective)
 	GameState.glitch_pulse_requested.connect(_on_glitch_pulse)
+
+
+func _exit_tree() -> void:
+	if _dialogue_paused or _manual_paused:
+		get_tree().paused = false
+
+
+func _process(_delta: float) -> void:
+	var sig := "%d:%s" % [GameState.current_level, GameState.current_sub_room]
+	if sig != _last_stage_sig:
+		_refresh_stage_badge()
+
+
+func _refresh_stage_badge() -> void:
+	_last_stage_sig = "%d:%s" % [GameState.current_level, GameState.current_sub_room]
+	if not _status_badge:
+		return
+	var sub_name: String = SUB_ROOM_LABELS.get(GameState.current_sub_room, "")
+	if sub_name != "":
+		_status_badge.text = "● 第 %d 关 · %s" % [GameState.current_level, sub_name]
+	else:
+		_status_badge.text = "● 第 %d 关 (LV.%02d)" % [GameState.current_level, GameState.current_level]
 
 
 func _build_backdrop() -> void:
@@ -201,6 +247,8 @@ func _build_hud() -> void:
 		v.add_theme_font_size_override("font_size", 18)
 		if b[0] == "[SPACE]":
 			_space_help_label = v
+		elif b[0] == "[E]":
+			_interact_help_label = v
 		row.add_child(k)
 		row.add_child(v)
 		kbox.add_child(row)
@@ -378,12 +426,18 @@ func show_dialogue(entries: Array) -> void:
 			_dialogue_queue.append({"speaker": "panda", "text": e})
 		elif typeof(e) == TYPE_DICTIONARY:
 			_dialogue_queue.append(e)
+	if not _dialogue_queue.is_empty():
+		_dialogue_paused = true
+		get_tree().paused = true
 	_advance_dialogue()
 
 
 func _advance_dialogue() -> void:
 	if _dialogue_queue.is_empty():
+		AudioManager.stop_typing()
 		_dialogue_root.visible = false
+		_dialogue_paused = false
+		get_tree().paused = _manual_paused
 		dialogue_finished.emit()
 		return
 	var item: Dictionary = _dialogue_queue.pop_front()
@@ -396,14 +450,19 @@ func _advance_dialogue() -> void:
 	_dialogue_text.text = _current_full_text
 	_dialogue_text.visible_ratio = 0.0
 	_is_typing = true
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_sfx("ui_confirm")
+	AudioManager.start_typing()
 
 	if _typing_tween and _typing_tween.is_valid():
 		_typing_tween.kill()
 	_typing_tween = create_tween()
+	_typing_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	var dur := clampf(float(_current_full_text.length()) * 0.032, 0.35, 1.8)
 	_typing_tween.tween_property(_dialogue_text, "visible_ratio", 1.0, dur)
-	_typing_tween.finished.connect(func() -> void: _is_typing = false)
+	_typing_tween.finished.connect(func() -> void:
+		_is_typing = false
+		AudioManager.stop_typing()
+	)
 
 
 func _on_dialogue_confirm() -> void:
@@ -414,6 +473,8 @@ func _on_dialogue_confirm() -> void:
 			_typing_tween.kill()
 		_dialogue_text.visible_ratio = 1.0
 		_is_typing = false
+		AudioManager.stop_typing()
+		AudioManager.play_sfx("ui_click")
 	else:
 		_advance_dialogue()
 
@@ -423,17 +484,24 @@ func set_rotation_angle(steps: int) -> void:
 		_angle_label.text = "GRAVITY ANGLE: %d°  [CW 90° READY]" % [steps * 90]
 
 
+func set_interact_help(txt: String) -> void:
+	if _interact_help_label:
+		_interact_help_label.text = txt
+
+
 func set_magnet_mode_hud(status_text: String, shards: int, total_shards: int) -> void:
 	if _angle_label:
 		_angle_label.text = "磁吸状态：%s  |  碎片：%d/%d" % [status_text, shards, total_shards]
 	if _space_help_label:
 		_space_help_label.text = "（本关已改为按住 [E] 磁吸蓄力）"
+	if _interact_help_label:
+		_interact_help_label.text = "机关交互 / 吸附弹射"
 
 
 func toggle_pause() -> void:
-	var paused := not get_tree().paused
-	get_tree().paused = paused
-	_pause_root.visible = paused
+	_manual_paused = not _manual_paused
+	_pause_root.visible = _manual_paused
+	get_tree().paused = _manual_paused or _dialogue_paused
 	AudioManager.play_sfx("ui_click")
 
 
@@ -445,15 +513,18 @@ func _request_restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		toggle_pause()
+		return
+	if _manual_paused:
+		return
 	if _dialogue_root.visible:
 		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("rotate_cw"):
 			get_viewport().set_input_as_handled()
 			_on_dialogue_confirm()
 		return
-	if event.is_action_pressed("pause"):
-		get_viewport().set_input_as_handled()
-		toggle_pause()
-	elif event.is_action_pressed("restart") and not get_tree().paused:
+	if event.is_action_pressed("restart"):
 		get_viewport().set_input_as_handled()
 		_request_restart()
 

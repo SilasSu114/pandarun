@@ -19,6 +19,7 @@ func _ready() -> void:
 	GameState.current_level = 1
 	GameState.current_sub_room = "lv1_circuit"
 	GameState.reset_level_flags()
+	AudioManager.play_bgm("lv1_3")
 
 	shell = StageShell.new()
 	shell.dialogue_finished.connect(func() -> void:
@@ -43,12 +44,11 @@ func _ready() -> void:
 	_build_real_relay_and_exit()
 	_spawn_player()
 	player.set_physics_frozen(true)
-
 	GameState.set_objective("获取右侧发光的【继电器】，解锁并进入左侧【F_PANEL 出口】")
 	shell.show_dialogue([
-		{"speaker": "system", "text": "[防火墙拦截] 检测到过期签名程序：熊猫卫士。\n已强制隔离至主板底层电路区。"},
-		{"speaker": "panda", "text": "喂！我只是签名库过期了，不是病毒！\n真正的病毒正在篡改系统日志……我必须先离开电路层！"},
-		{"speaker": "panda", "text": "遇到跳不过去的绿色电容时，按 [SPACE] 顺时针旋转整个电路板！"}
+		{"speaker": "panda", "text": "这里是主板底层电路区！按 [A/D] 左右移动，[W] 跳跃。"},
+		{"speaker": "panda", "text": "遇到跳不过去的高台时，按 [SPACE] 就能顺时针旋转整个电路板！"},
+		{"speaker": "panda", "text": "先去拿到右侧发光的【继电器】，再前往左侧【F_PANEL】出口离开这里吧！"}
 	])
 
 
@@ -204,8 +204,9 @@ func _on_exit_entered(_p: Node) -> void:
 		)
 	, CONNECT_ONE_SHOT)
 	shell.show_dialogue([
-		{"speaker": "system", "text": "[F_PANEL 接口连通] 正在重新挂载系统桌面……"},
-		{"speaker": "panda", "text": "成功突破电路隔离层！接下来去桌面看看病毒搞了什么鬼。"}
+		{"speaker": "panda", "text": "干得不错！"},
+		{"speaker": "panda", "text": "接下来就是正式开始了，我们要去破坏病毒的核心"},
+		{"speaker": "panda", "text": "让我们出发吧！"}
 	])
 
 

@@ -40,7 +40,7 @@ func play_datamosh_transition(next_scene_path: String) -> void:
 	_datamosh_busy = true
 	_datamosh_layer.visible = true
 	var mat := _datamosh_rect.material as ShaderMaterial
-	AudioManager.play_sfx("death", 0.06)
+	AudioManager.play_sfx("glitch_3", 0.04)
 
 	# Phase 1 (0.0s -> 0.65s): Surge live screen into 100% Datamosh corruption
 	var tw_in := create_tween()
@@ -79,6 +79,7 @@ func has_flag(key: String) -> bool:
 
 func request_glitch(strength: float = 0.6, duration: float = 0.22) -> void:
 	glitch_pulse_requested.emit(strength, duration)
+	AudioManager.play_glitch(strength)
 
 
 func push_log(message: String) -> void:

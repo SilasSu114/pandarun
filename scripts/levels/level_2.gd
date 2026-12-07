@@ -24,6 +24,7 @@ func _ready() -> void:
 	GameState.current_level = 2
 	GameState.current_sub_room = "lv2_desktop"
 	GameState.reset_level_flags()
+	AudioManager.play_bgm("lv1_3")
 
 	shell = StageShell.new()
 	shell.dialogue_finished.connect(func() -> void:
@@ -67,8 +68,9 @@ func _ready() -> void:
 	player.set_physics_frozen(true)
 	GameState.set_objective("向右移动至洋红平台下方观察扫描红光，推拉【像素指针】触碰【青色文件夹】")
 	shell.show_dialogue([
-		{"speaker": "system", "text": "[桌面色彩丢失] 系统桌面已被异常封锁。\n先向右移动探索桌面结构。"},
-		{"speaker": "panda", "text": "这里怎么变成黑白的了？先往前走看看那个洋红平台下面有什么。"}
+		{"speaker": "panda", "text": "偶们需要让指针点击文件夹"},
+		{"speaker": "panda", "text": "这里有防火墙，系统正在扫描……"},
+		{"speaker": "panda", "text": "偶们不能被发现，请帮偶避开扫描激光"}
 	])
 
 

@@ -4,10 +4,17 @@ var _theme: Theme
 var _menu_popup: TextureRect
 var _usb_overlay: Control
 var _usb_frame_rect: TextureRect
+var _usb_hint_label: Label
 var _usb_frames: Array[Texture2D] = []
 var _usb_playing: bool = false
+var _usb_waiting_ok: bool = false
 var _usb_timer: float = 0.0
 var _usb_index: int = 0
+var _usb_dlg_root: Control
+var _usb_dlg_text: Label
+var _usb_dlg_queue: Array[String] = []
+var _usb_dlg_typing: bool = false
+var _usb_dlg_tween: Tween
 var _sub_window: Control
 var _crt_rect: ColorRect
 
@@ -19,6 +26,7 @@ func _ready() -> void:
 	_build_installer_menu()
 	_build_usb_cutscene_layer()
 	_build_crt_overlay()
+	AudioManager.play_bgm("lv1_3")
 
 
 func _load_usb_frames() -> void:
@@ -110,39 +118,154 @@ func _build_usb_cutscene_layer() -> void:
 	_usb_frame_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_usb_overlay.add_child(_usb_frame_rect)
 
-	var skip := Label.new()
-	skip.position = Vector2(0, 960)
-	skip.size = Vector2(1920, 40)
-	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	skip.text = "正在执行 U 盘查杀协议...  [点击 × / 取消扫描 中止 | 按 SPACE 跳过]"
-	skip.add_theme_font_size_override("font_size", 22)
-	skip.add_theme_color_override("font_color", Color(0.4, 1.0, 0.65))
-	_usb_overlay.add_child(skip)
+	_usb_hint_label = Label.new()
+	_usb_hint_label.position = Vector2(0, 960)
+	_usb_hint_label.size = Vector2(1920, 40)
+	_usb_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_usb_hint_label.text = "正在执行 U 盘查杀协议...  [点击 × / 取消扫描 中止 | 按 SPACE 跳过]"
+	_usb_hint_label.add_theme_font_size_override("font_size", 22)
+	_usb_hint_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.65))
+	_usb_overlay.add_child(_usb_hint_label)
 
-	# Pixel-exact hotspots for top-right [×] and bottom-right [取消扫描] to abort game start!
+	# Pixel-exact hotspots for top-right [×] and bottom-right [取消扫描] / [OK]!
 	var cancel_norm := StyleBoxEmpty.new()
 	var cancel_hov := Y2KTheme.make_nine_slice("focus_dots.png", 6.0, 0.0, 0.0, 0.0, 0.0)
 	var cancel_prs := StyleBoxFlat.new()
 	cancel_prs.bg_color = Color(0.0, 0.0, 0.0, 0.16)
-	for hs_rect in [
-		Rect2(Vector2(1360, 206), Vector2(66, 54)),   # Top-right [×]
-		Rect2(Vector2(1220, 757), Vector2(174, 58)),  # Bottom-right [取消扫描]
-	]:
-		var hs := Button.new()
-		hs.position = hs_rect.position
-		hs.size = hs_rect.size
-		hs.add_theme_stylebox_override("normal", cancel_norm)
-		hs.add_theme_stylebox_override("hover", cancel_hov)
-		hs.add_theme_stylebox_override("pressed", cancel_prs)
-		hs.add_theme_stylebox_override("focus", cancel_hov)
-		hs.pressed.connect(_cancel_usb_scan)
-		_usb_overlay.add_child(hs)
+
+	var x_btn := Button.new()
+	x_btn.position = Vector2(1360, 206)
+	x_btn.size = Vector2(66, 54)
+	x_btn.add_theme_stylebox_override("normal", cancel_norm)
+	x_btn.add_theme_stylebox_override("hover", cancel_hov)
+	x_btn.add_theme_stylebox_override("pressed", cancel_prs)
+	x_btn.add_theme_stylebox_override("focus", cancel_hov)
+	x_btn.pressed.connect(_cancel_usb_scan)
+	_usb_overlay.add_child(x_btn)
+
+	var act_btn := Button.new()
+	act_btn.position = Vector2(1220, 757)
+	act_btn.size = Vector2(174, 58)
+	act_btn.add_theme_stylebox_override("normal", cancel_norm)
+	act_btn.add_theme_stylebox_override("hover", cancel_hov)
+	act_btn.add_theme_stylebox_override("pressed", cancel_prs)
+	act_btn.add_theme_stylebox_override("focus", cancel_hov)
+	act_btn.pressed.connect(func() -> void:
+		if _usb_waiting_ok:
+			if _usb_dlg_root.visible:
+				_on_usb_dlg_confirm()
+			else:
+				_usb_waiting_ok = false
+				_enter_level_1()
+		else:
+			_cancel_usb_scan()
+	)
+	_usb_overlay.add_child(act_btn)
+
+	# Overlay Panda Story Dialogue Box (UI-剧情对话框) shown when virus is detected!
+	_usb_dlg_root = Control.new()
+	_usb_dlg_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_usb_dlg_root.visible = false
+	_usb_overlay.add_child(_usb_dlg_root)
+
+	var dlg_bg := TextureRect.new()
+	dlg_bg.position = Vector2(650, 595)
+	dlg_bg.size = Vector2(620, 419)
+	dlg_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dlg_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	dlg_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if ResourceLoader.exists("res://assets/ui/dialogue_box.png"):
+		dlg_bg.texture = load("res://assets/ui/dialogue_box.png")
+	_usb_dlg_root.add_child(dlg_bg)
+
+	_usb_dlg_text = Label.new()
+	_usb_dlg_text.position = Vector2(838, 686)
+	_usb_dlg_text.size = Vector2(404, 168)
+	_usb_dlg_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_usb_dlg_text.add_theme_font_size_override("font_size", 22)
+	_usb_dlg_text.add_theme_color_override("font_color", Color(0.05, 0.05, 0.08))
+	_usb_dlg_root.add_child(_usb_dlg_text)
+
+	var dlg_hint := Label.new()
+	dlg_hint.position = Vector2(838, 972)
+	dlg_hint.size = Vector2(404, 28)
+	dlg_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dlg_hint.text = "点击 [OK] 或按 [E] 继续 ▼"
+	dlg_hint.add_theme_font_size_override("font_size", 15)
+	dlg_hint.add_theme_color_override("font_color", Y2KTheme.WIN_NAVY)
+	_usb_dlg_root.add_child(dlg_hint)
+
+	var dlg_ok := Button.new()
+	dlg_ok.position = Vector2(890, 886)
+	dlg_ok.size = Vector2(193, 74)
+	dlg_ok.add_theme_stylebox_override("normal", cancel_norm)
+	dlg_ok.add_theme_stylebox_override("hover", cancel_hov)
+	dlg_ok.add_theme_stylebox_override("pressed", cancel_prs)
+	dlg_ok.add_theme_stylebox_override("focus", cancel_hov)
+	dlg_ok.pressed.connect(_on_usb_dlg_confirm)
+	_usb_dlg_root.add_child(dlg_ok)
+
+
+func _start_usb_story_dialogue() -> void:
+	_usb_dlg_queue = [
+		"偶不是病毒……",
+		"……本来不是",
+		"偶是熊猫卫士，但是偶的签名过期了",
+		"来不及解释太多，再不做点什么这台电脑就完蛋了！",
+		"真正的病毒正在修改日志，偶需要你的帮助！",
+		"唔…",
+		"偶想你需要先熟悉一下这里，跟偶来",
+	]
+	_usb_dlg_root.visible = true
+	_advance_usb_dlg()
+
+
+func _advance_usb_dlg() -> void:
+	if _usb_dlg_queue.is_empty():
+		AudioManager.stop_typing()
+		_usb_dlg_root.visible = false
+		_usb_waiting_ok = false
+		_usb_overlay.visible = false
+		_enter_level_1()
+		return
+	var line: String = _usb_dlg_queue.pop_front()
+	_usb_dlg_text.text = line
+	_usb_dlg_text.visible_ratio = 0.0
+	_usb_dlg_typing = true
+	AudioManager.play_sfx("ui_confirm")
+	AudioManager.start_typing()
+	if _usb_dlg_tween and _usb_dlg_tween.is_valid():
+		_usb_dlg_tween.kill()
+	_usb_dlg_tween = create_tween()
+	var dur := clampf(float(line.length()) * 0.032, 0.25, 1.4)
+	_usb_dlg_tween.tween_property(_usb_dlg_text, "visible_ratio", 1.0, dur)
+	_usb_dlg_tween.finished.connect(func() -> void:
+		_usb_dlg_typing = false
+		AudioManager.stop_typing()
+	)
+
+
+func _on_usb_dlg_confirm() -> void:
+	if not _usb_dlg_root.visible:
+		return
+	if _usb_dlg_typing:
+		if _usb_dlg_tween and _usb_dlg_tween.is_valid():
+			_usb_dlg_tween.kill()
+		_usb_dlg_text.visible_ratio = 1.0
+		_usb_dlg_typing = false
+		AudioManager.stop_typing()
+		AudioManager.play_sfx("ui_click")
+	else:
+		_advance_usb_dlg()
 
 
 func _cancel_usb_scan() -> void:
-	if not _usb_playing:
+	if not _usb_playing and not _usb_waiting_ok:
 		return
 	_usb_playing = false
+	_usb_waiting_ok = false
+	AudioManager.stop_typing()
+	_usb_dlg_root.visible = false
 	_usb_overlay.visible = false
 	AudioManager.play_sfx("ui_click")
 
@@ -164,9 +287,12 @@ func _on_start_pressed() -> void:
 		return
 	_usb_overlay.visible = true
 	_usb_playing = true
+	_usb_waiting_ok = false
 	_usb_index = 0
 	_usb_timer = 0.0
 	_usb_frame_rect.texture = _usb_frames[0]
+	_usb_hint_label.text = "正在执行 U 盘查杀协议...  [点击 × / 取消扫描 中止 | 按 SPACE 跳过]"
+	_usb_hint_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.65))
 	AudioManager.play_sfx("interact")
 
 
@@ -177,26 +303,47 @@ func _process(delta: float) -> void:
 	if _usb_timer >= 0.22:
 		_usb_timer = 0.0
 		_usb_index += 1
-		if _usb_index >= _usb_frames.size():
+		# Stop on frame_11 (the full "发现病毒 + [OK]" screen) and wait for player to click OK!
+		var final_idx := maxi(0, _usb_frames.size() - 2)
+		if _usb_index >= final_idx:
+			_usb_index = final_idx
+			_usb_frame_rect.texture = _usb_frames[_usb_index]
 			_usb_playing = false
-			_enter_level_1()
+			_usb_waiting_ok = true
+			_trigger_glitch(0.85, 0.35)
+			AudioManager.play_sfx("glitch_2", 0.06)
+			_usb_hint_label.text = "⚠ 发现病毒 Trojan.exe！点击对话框 [OK] 或按 [E] 继续"
+			_usb_hint_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.38))
+			_start_usb_story_dialogue()
 		else:
 			_usb_frame_rect.texture = _usb_frames[_usb_index]
 			if _usb_index % 3 == 0:
 				AudioManager.play_sfx("ui_click", 0.12)
-			if _usb_index == _usb_frames.size() - 2:
-				_trigger_glitch(0.85, 0.35)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _usb_playing and event.is_action_pressed("pause"):
+	if (_usb_playing or _usb_waiting_ok) and event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_cancel_usb_scan()
 		return
+	if _usb_waiting_ok and (event.is_action_pressed("ui_accept") or event.is_action_pressed("interact") or event.is_action_pressed("rotate_cw")):
+		get_viewport().set_input_as_handled()
+		if _usb_dlg_root.visible:
+			_on_usb_dlg_confirm()
+		else:
+			_usb_waiting_ok = false
+			_enter_level_1()
+		return
 	if _usb_playing and (event.is_action_pressed("rotate_cw") or event.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
+		var final_idx := maxi(0, _usb_frames.size() - 2)
+		_usb_index = final_idx
+		_usb_frame_rect.texture = _usb_frames[_usb_index]
 		_usb_playing = false
-		_enter_level_1()
+		_usb_waiting_ok = true
+		_usb_hint_label.text = "⚠ 发现病毒 Trojan.exe！点击对话框 [OK] 或按 [E] 继续"
+		_usb_hint_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.38))
+		_start_usb_story_dialogue()
 		return
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()

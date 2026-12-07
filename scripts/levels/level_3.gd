@@ -22,6 +22,7 @@ var _on_popup_confirmed: Callable
 func _ready() -> void:
 	GameState.current_level = 3
 	GameState.reset_level_flags()
+	AudioManager.play_bgm("lv1_3")
 
 	shell = StageShell.new()
 	shell.dialogue_finished.connect(func() -> void:
@@ -251,11 +252,11 @@ func _build_room_out(show_intro: bool) -> void:
 	f2_root.visible = false
 	stage.add_child(f2_root)
 	var f2_sp := Sprite2D.new()
-	f2_sp.texture = load("res://assets/levels/lv5_c2/user_unlocked.png")
+	f2_sp.texture = load("res://assets/levels/lv3_out/folder_icon.png")
 	f2_sp.position = f2_rect.get_center()
 	var f2_sc := f2_rect.size.x / maxf(f2_sp.texture.get_width(), 1.0)
 	f2_sp.scale = Vector2(f2_sc, f2_sc)
-	f2_sp.modulate = Color(1.15, 1.05, 0.55, 1.0)
+	f2_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	f2_root.add_child(f2_sp)
 	var f2 := InteractiveMechanism.new()
 	f2.position = f2_rect.get_center()
@@ -397,12 +398,20 @@ func _build_room_out(show_intro: bool) -> void:
 		stage.allow_player_rotation = false
 		GameState.set_objective("跳上中间 start 平台，按 [E] 与【第一个文件夹】交互进入里世界 1")
 		shell.show_dialogue([
-			{"speaker": "system", "text": "[文件夹内部 - 表世界]\n检测到多处隐藏目录结构与损坏日志。"},
-			{"speaker": "panda", "text": "先跳上中间平台，按 [E] 进第一个文件夹看看里面有什么日志！"}
+			{"speaker": "panda", "text": "第一步很顺利嘛！"},
+			{"speaker": "panda", "text": "这里…偶能搜索到"},
+			{"speaker": "panda", "text": "偶们先进入那个文件"}
 		])
 	elif GameState.has_flag("lv3_log_repaired") and not GameState.has_flag("lv3_hidden_shown"):
 		GameState.set_objective("前往表世界右下角新出现的【黄色选项齿轮】，按 [E] 显示隐藏文件夹")
 		GameState.push_log("日志已修复！表世界右下角出现了【选项齿轮】。")
+		if not GameState.has_flag("lv3_gear_dlg_seen"):
+			GameState.set_flag("lv3_gear_dlg_seen", true)
+			player.set_physics_frozen(true)
+			stage.allow_player_rotation = false
+			shell.show_dialogue([
+				{"speaker": "panda", "text": "没路了…那里什么时候多了一个齿轮？"}
+			])
 
 
 # ==============================================================================
@@ -528,6 +537,11 @@ func _build_room_in1(show_intro: bool) -> void:
 			log_btn.enabled = true
 			GameState.push_log("【Preview】预览栏与虚线平台已丝滑展开！请绕路前往虚线下方的红色【LOG】按 [E] 修复！")
 			GameState.set_objective("借助展开的虚线预览栏与左侧柱子绕到【LOG】处按 [E] 修复，再原路返回回退")
+			player.set_physics_frozen(true)
+			stage.allow_player_rotation = false
+			shell.show_dialogue([
+				{"speaker": "panda", "text": "嗯！接下来是log"}
+			])
 		)
 
 	var png_area := InteractiveMechanism.new()
@@ -540,10 +554,6 @@ func _build_room_in1(show_intro: bool) -> void:
 	png_area.add_child(pss)
 	png_area.interacted.connect(func(_p: Node) -> void:
 		trigger_preview.call()
-	)
-	png_area.body_entered.connect(func(b: Node2D) -> void:
-		if b is Player:
-			trigger_preview.call()
 	)
 	stage.add_child(png_area)
 
@@ -567,6 +577,11 @@ func _build_room_in1(show_intro: bool) -> void:
 			AudioManager.play_sfx("clear")
 			GameState.push_log("日志修复完成 (DONE)！请原路返回中央出生平台按 [E] 回退到表世界！")
 			GameState.set_objective("原路返回中央出生平台的【← 回退键】，按 [E] 返回表世界")
+			player.set_physics_frozen(true)
+			stage.allow_player_rotation = false
+			shell.show_dialogue([
+				{"speaker": "panda", "text": "大功告成！要想办法回外面的文件夹"}
+			])
 		)
 	)
 	stage.add_child(log_btn)
@@ -610,7 +625,14 @@ func _build_room_in1(show_intro: bool) -> void:
 	else:
 		_spawn_player_at(558, 640)
 	if show_intro:
-		GameState.set_objective("先向右跳上最右侧平台触碰【PNG】弹出预览栏，再绕路修复红色【LOG】并原路返回")
+		GameState.set_objective("先向右跳上最右侧平台靠近【PNG】按 [E] 弹出预览栏，再绕路修复红色【LOG】并原路返回")
+		if not GameState.has_flag("lv3_in1_intro_seen"):
+			GameState.set_flag("lv3_in1_intro_seen", true)
+			player.set_physics_frozen(true)
+			stage.allow_player_rotation = false
+			shell.show_dialogue([
+				{"speaker": "panda", "text": "偶们先看看PNG吧！"}
+			])
 
 
 # ==============================================================================
@@ -760,6 +782,14 @@ func _build_room_in2(show_intro: bool) -> void:
 	_spawn_player_at(550, 740)
 	if show_intro:
 		GameState.set_objective("利用三处缩放机关收缩黄门，将 PNG 推入左上角【回收站】消除 PREVIEW，再读取右下角【红色 log】")
+		if not GameState.has_flag("lv3_in2_intro_seen"):
+			GameState.set_flag("lv3_in2_intro_seen", true)
+			player.set_physics_frozen(true)
+			stage.allow_player_rotation = false
+			shell.show_dialogue([
+				{"speaker": "panda", "text": "居然误打误撞找到了…"},
+				{"speaker": "panda", "text": "PNG在那里！让偶们删除它"}
+			])
 
 
 func _make_shrink_door(tex_path: String, x1: float, y1: float, x2: float, y2: float) -> Dictionary:
