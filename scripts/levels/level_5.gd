@@ -335,15 +335,32 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 			max_x = maxi(max_x, int(c[0]))
 			max_y = maxi(max_y, int(c[1]))
 		var mr := _cell_rect(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
-		_add_solid_rect(mr, false)
-		# Note: horizontal floor/platform pads also act as landing surfaces for arc preview
-		one_way_rects.append(mr)
-
 		var is_pow := init_pow.has(mid)
-		var panel := _make_magnet_visual(mr, is_pow)
-		stage.add_child(panel)
+		var entry: Dictionary
+		if is_c1 and mid == "M4":
+			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 4.0 * CELL), 4.2, is_pow)
+			entry["launch_mult"] = 1.50
+		elif is_c1 and mid == "M6":
+			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 5.0 * CELL), 4.4, is_pow)
+		elif (not is_c1) and mid == "M1":
+			entry = _make_moving_magnet(mid, mr, mr.get_center() - Vector2(0.0, 1.0 * CELL), mr.get_center() + Vector2(0.0, 1.0 * CELL), 3.6, is_pow)
+		elif (not is_c1) and mid == "M3":
+			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 4.0 * CELL), 4.2, is_pow)
+			entry["launch_mult"] = 1.42
+		elif (not is_c1) and mid == "M5":
+			entry = _make_moving_magnet(mid, mr, mr.get_center() - Vector2(0.0, 2.0 * CELL), mr.get_center() + Vector2(0.0, 4.0 * CELL), 4.4, is_pow)
+		else:
+			_add_solid_rect(mr, false)
+			# Note: horizontal floor/platform pads also act as landing surfaces for arc preview
+			one_way_rects.append(mr)
+			var panel := _make_magnet_visual(mr, is_pow)
+			stage.add_child(panel)
+			entry = {"id": mid, "rect": mr, "powered": is_pow, "panel": panel}
+			if is_c1 and (mid == "M3" or mid == "M5"):
+				entry["launch_mult"] = 0.88
+			elif (not is_c1) and mid == "M4":
+				entry["launch_mult"] = 0.80
 
-		var entry := {"id": mid, "rect": mr, "powered": is_pow, "panel": panel}
 		magnet_list.append(entry)
 		magnet_by_id[mid] = entry
 
@@ -480,8 +497,8 @@ func _spawn_log_shard(shard_key: String, gx: float, gy: float) -> void:
 # C1 SPECIFICS: 3 FILEs (D) -> Power Magnet Groups -> Reveal User Folder (F)
 # ==============================================================================
 func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
-	# Top User Folder F at (20, 7) — dimmed ghost until all 3 FILEs deleted!
-	var f_pos := _cell_center(20.0, 7.0)
+	# Top User Folder F at (22, 7) — dimmed ghost until all 3 FILEs deleted!
+	var f_pos := _cell_center(22.0, 7.0)
 	var f_floor_y := f_pos.y + CELL * 0.5
 	var f_sp := Sprite2D.new()
 	f_sp.texture = load(LV5_DIR + "user_unlocked.png")
@@ -661,16 +678,16 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	btw.tween_property(beam_area, "position:y", beam_y_max, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	btw.tween_property(beam_area, "position:y", beam_y_min, 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	# 3. Patrolling Virus on PX (row 11, x=20..28, speed = 2.0 cells/s)
-	var v_p1 := _cell_center(20.0, 11.0)
-	var v_p2 := _cell_center(28.0, 11.0)
+	# 3. Patrolling Virus on PX (row 11, x=22..30, speed = 2.0 cells/s)
+	var v_p1 := _cell_center(22.0, 11.0)
+	var v_p2 := _cell_center(30.0, 11.0)
 	var v_area := Area2D.new()
 	var vsp := Sprite2D.new()
 	vsp.texture = load("res://assets/levels/lv4_c1/enemy_top.png")
 	var vscale := (CELL * 1.25) / maxf(vsp.texture.get_width(), 1.0)
 	vsp.scale = Vector2(vscale, vscale)
-	var v_floor_y := _cell_center(24.0, 11.0).y + CELL * 0.5
-	v_area.position = Vector2(_cell_center(24.0, 11.0).x, v_floor_y - vsp.texture.get_height() * vscale * 0.5 - 1.0)
+	var v_floor_y := _cell_center(26.0, 11.0).y + CELL * 0.5
+	v_area.position = Vector2(_cell_center(26.0, 11.0).x, v_floor_y - vsp.texture.get_height() * vscale * 0.5 - 1.0)
 	v_area.add_child(vsp)
 	var vsh := CollisionShape2D.new()
 	var vrc := RectangleShape2D.new()
@@ -687,10 +704,10 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	var vtw := v_area.create_tween().set_loops()
 	vtw.tween_property(v_area, "position:x", v_p2.x, v_dur * 0.5)
 	vtw.tween_property(v_area, "position:x", v_p1.x, v_dur)
-	vtw.tween_property(v_area, "position:x", _cell_center(24.0, 11.0).x, v_dur * 0.5)
+	vtw.tween_property(v_area, "position:x", _cell_center(26.0, 11.0).x, v_dur * 0.5)
 
-	# 4. Close Button Q at (18, 11) — real XP red X button, appears after X permission is restored!
-	var q_pos := _cell_center(18.0, 11.0)
+	# 4. Close Button Q at (20, 11) — real XP red X button, appears after X permission is restored!
+	var q_pos := _cell_center(20.0, 11.0)
 	var q_floor_y := q_pos.y + CELL * 0.5
 	var q_tex: Texture2D = load("res://assets/levels/lv5_c2/close_x.png")
 	var q_panel := Sprite2D.new()
@@ -926,13 +943,13 @@ func _build_c4(show_intro: bool) -> void:
 		solid_rects.append(wr)
 		stage.add_child(_make_border_wall_visual(wr, Color(0.75, 0.42, 0.46, 0.96)))
 
-	# Starting Safe Floor Magnet Pad M0 (widened to 7 cells x=6..12 & shifted right for comfortable launch!)
+	# Starting Safe Floor Magnet Pad M0 (widened to 7 cells x=6..12 & shifted right; 0.84x anti-cheese height!)
 	var m0_r := _cell_rect(6, 33, 7, 1)
 	_add_solid_rect(m0_r, false)
 	one_way_rects.append(m0_r)
 	var m0_p := _make_magnet_visual(m0_r, true)
 	stage.add_child(m0_p)
-	magnet_list.append({"id": "C4_M0", "rect": m0_r, "powered": true, "panel": m0_p})
+	magnet_list.append({"id": "C4_M0", "rect": m0_r, "powered": true, "panel": m0_p, "launch_mult": 0.84})
 
 	# Stepping platforms (pass-through from below, solid top/left/right): P1, P2, P3
 	for pr in [
@@ -945,13 +962,18 @@ func _build_c4(show_intro: bool) -> void:
 		stage.add_child(_make_oneway_platform_visual(pr))
 
 	# 5 Orange 1.5s Overload Magnet Strips/Pads — vertical strips glide gently up & down!
+	# All upward pads use 0.84x (~7.2 cells rise): strictly below P1/P2/P3 (8-9 cells) so player MUST relay via OV1/OV3/OV5!
 	# Step 1: OV1 (col 7, moving vertically y=22.0..24.6) -> launch RIGHT onto P1
 	magnet_list.append(_make_moving_overload_magnet("C4_OV1", _cell_rect(7, 21, 1, 5), _cell_center(7.0, 22.0), _cell_center(7.0, 24.6), 3.6, 1.5))
 	# Step 2: OV2 pad on P1 (20..22, 25) -> launch UP into moving OV3 (col 23, y=14.2..16.8) -> launch LEFT onto P2
-	magnet_list.append(_make_overload_magnet("C4_OV2", _cell_rect(20, 25, 3, 1), 1.5, one_way_rects))
+	var ov2 := _make_overload_magnet("C4_OV2", _cell_rect(20, 25, 3, 1), 1.5, one_way_rects)
+	ov2["launch_mult"] = 0.84
+	magnet_list.append(ov2)
 	magnet_list.append(_make_moving_overload_magnet("C4_OV3", _cell_rect(23, 13, 1, 5), _cell_center(23.0, 14.2), _cell_center(23.0, 16.8), 3.4, 1.5))
 	# Step 3: OV4 pad on P2 (8..10, 17) -> launch UP into moving OV5 (col 7, y=6.2..8.4) -> launch RIGHT onto P3!
-	magnet_list.append(_make_overload_magnet("C4_OV4", _cell_rect(8, 17, 3, 1), 1.5, one_way_rects))
+	var ov4 := _make_overload_magnet("C4_OV4", _cell_rect(8, 17, 3, 1), 1.5, one_way_rects)
+	ov4["launch_mult"] = 0.84
+	magnet_list.append(ov4)
 	magnet_list.append(_make_moving_overload_magnet("C4_OV5", _cell_rect(7, 4, 1, 5), _cell_center(7.0, 6.2), _cell_center(7.0, 8.4), 3.2, 1.5))
 
 	# Bonus final Log Shard #8 on top right
@@ -1043,7 +1065,7 @@ func _build_c4(show_intro: bool) -> void:
 		])
 
 
-func _make_moving_magnet(mid: String, start_rect: Rect2, p1: Vector2, p2: Vector2, period: float) -> Dictionary:
+func _make_moving_magnet(mid: String, start_rect: Rect2, p1: Vector2, p2: Vector2, period: float, initially_powered: bool = true) -> Dictionary:
 	# Glowing cyan data-bus rail track behind slider
 	var rail := Line2D.new()
 	rail.points = PackedVector2Array([p1, p2])
@@ -1055,7 +1077,8 @@ func _make_moving_magnet(mid: String, start_rect: Rect2, p1: Vector2, p2: Vector
 	body.sync_to_physics = false
 	body.position = p1
 	var sh := CollisionShape2D.new()
-	sh.one_way_collision = true
+	# Vertical strips are FULL 4-sided solid so player never passes through to the wrong launch face!
+	sh.one_way_collision = not (start_rect.size.y > start_rect.size.x * 1.15)
 	var rc := RectangleShape2D.new()
 	rc.size = start_rect.size
 	sh.shape = rc
@@ -1063,10 +1086,10 @@ func _make_moving_magnet(mid: String, start_rect: Rect2, p1: Vector2, p2: Vector
 	stage.add_child(body)
 
 	var r0 := Rect2(p1 - start_rect.size * 0.5, start_rect.size)
-	var panel := _make_magnet_visual(r0, true)
+	var panel := _make_magnet_visual(r0, initially_powered)
 	stage.add_child(panel)
 
-	var entry := {"id": mid, "rect": r0, "powered": true, "panel": panel, "delta_pos": Vector2.ZERO}
+	var entry := {"id": mid, "rect": r0, "powered": initially_powered, "panel": panel, "delta_pos": Vector2.ZERO}
 	_moving_magnets.append({"body": body, "entry": entry, "p1": p1, "p2": p2, "period": period, "t": 0.0})
 	return entry
 
@@ -1100,7 +1123,8 @@ func _make_moving_overload_magnet(mid: String, start_rect: Rect2, p1: Vector2, p
 	body.sync_to_physics = false
 	body.position = p1
 	var sh := CollisionShape2D.new()
-	sh.one_way_collision = true
+	# Vertical strips are FULL 4-sided solid so player never passes through to the wrong launch face!
+	sh.one_way_collision = not (start_rect.size.y > start_rect.size.x * 1.15)
 	var rc := RectangleShape2D.new()
 	rc.size = start_rect.size
 	sh.shape = rc

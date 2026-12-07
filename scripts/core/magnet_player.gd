@@ -506,6 +506,9 @@ func _get_charge_ratio() -> float:
 
 func _get_launch_speed(world_n: Vector2, ratio: float, mag: Dictionary = _attached_magnet) -> float:
 	var base := lerpf(v_min, v_max, ratio)
+	# Optional per-magnet launch multiplier override (e.g., C1 anti-cheese embedded pads)
+	if mag.has("launch_mult"):
+		return base * float(mag["launch_mult"])
 	# Vertical wall strips (horizontal launch): leftward launches get a 1.28x boost, rightward 1.22x!
 	if world_n.x <= -0.35:
 		return base * 1.28

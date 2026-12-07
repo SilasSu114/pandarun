@@ -195,8 +195,8 @@ func _build_exit() -> void:
 
 
 func _build_laser_demo_trigger() -> void:
-	# Strictly centered underneath the left floating platform (x: 257..427) so player is fully sheltered when it triggers!
-	var trig_rect := _psd_rect_to_stage(318, 720, 382, 960)
+	# Full-height vertical trigger column (y: 0..1024) so the player can NEVER jump over or rotate past the laser trigger!
+	var trig_rect := _psd_rect_to_stage(318, 0, 382, 1024)
 	var area := Area2D.new()
 	area.position = trig_rect.get_center()
 	var sh := CollisionShape2D.new()
