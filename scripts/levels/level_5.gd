@@ -563,8 +563,8 @@ func _build_c1_objects(mech: Dictionary, magnet_by_id: Dictionary) -> void:
 # C2 SPECIFICS: R/W/X Switches + Corrupted T1 + Horizontal Scan Beam + Virus + Q
 # ==============================================================================
 func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects: Array[Rect2]) -> void:
-	# 1. Corrupted Platform T1: row 27, x=16..19 (3.0s warn -> 2.0s vanish -> restore; real Lv.4 Error Window art!)
-	var t_rect := _cell_rect(16, 27, 4, 1)
+	# 1. Corrupted Platform T1: row 27, x=18..21 (3.0s warn -> 2.0s vanish -> restore; real Lv.4 Error Window art!)
+	var t_rect := _cell_rect(18, 27, 4, 1)
 	one_way_rects.append(t_rect)
 	var t_body := _add_platform_rect(t_rect)
 	var t_cols: Array[CollisionShape2D] = []

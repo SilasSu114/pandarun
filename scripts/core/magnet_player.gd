@@ -381,7 +381,8 @@ func _process_attached(delta: float, space_held: bool) -> void:
 			_emit_status("吸附中 (悬停)")
 	else:
 		sprite.modulate = Color.WHITE
-		_ignore_magnet_id = _attached_magnet.get("id", "")
+		var launched_mag := _attached_magnet
+		_ignore_magnet_id = launched_mag.get("id", "")
 		_ignore_timer = 0.16
 		_attached_magnet = {}
 		if _charge_time < charge_min_s:
@@ -391,7 +392,7 @@ func _process_attached(delta: float, space_held: bool) -> void:
 			var stage_rot: float = (get_parent() as Node2D).rotation if get_parent() is Node2D else 0.0
 			var world_n := _attach_normal.rotated(stage_rot)
 			_launch_was_vertical = absf(world_n.x) < 0.35
-			var spd := _get_launch_speed(world_n, _get_charge_ratio())
+			var spd := _get_launch_speed(world_n, _get_charge_ratio(), launched_mag)
 			position += _attach_normal * 4.0
 			velocity = world_n * spd
 			state = MoveState.LAUNCHING
@@ -455,11 +456,11 @@ func _process_air_or_ground(delta: float) -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 	if state == MoveState.FREE:
 		if on_floor:
-			velocity.x = lerpf(velocity.x, dir * run_speed, 0.38)
+			velocity.x = lerpf(velocity.x, dir * run_speed, 0.36)
 		elif absf(dir) > 0.1:
 			velocity.x = lerpf(velocity.x, dir * run_speed, 0.18)
 		else:
-			velocity.x = lerpf(velocity.x, 0.0, 0.095)
+			velocity.x = lerpf(velocity.x, 0.0, 0.080)
 		if absf(dir) > 0.1:
 			_facing = 1 if dir > 0 else -1
 			sprite.flip_h = _facing > 0
@@ -472,21 +473,21 @@ func _process_air_or_ground(delta: float) -> void:
 			AudioManager.play_sfx("jump")
 		_emit_status("待机")
 	elif state == MoveState.LAUNCHING:
-		# Balanced mid-air steering & smooth inertia (slightly snappier than original, never too stiff!)
+		# Smooth, generous launch inertia paired with shortened anti-cheese platforms!
 		if _launch_was_vertical:
 			if absf(dir) > 0.1:
-				velocity.x = lerpf(velocity.x, dir * run_speed * 0.98, 0.17)
+				velocity.x = lerpf(velocity.x, dir * run_speed * 1.12, 0.17)
 				_facing = 1 if dir > 0 else -1
 				sprite.flip_h = _facing > 0
 			else:
-				velocity.x = lerpf(velocity.x, 0.0, 0.105)
+				velocity.x = lerpf(velocity.x, 0.0, 0.080)
 		else:
 			if absf(dir) > 0.1:
-				velocity.x = lerpf(velocity.x, dir * run_speed * 1.25, 0.06)
+				velocity.x = lerpf(velocity.x, dir * run_speed * 1.38, 0.065)
 				_facing = 1 if dir > 0 else -1
 				sprite.flip_h = _facing > 0
 			else:
-				velocity.x = lerpf(velocity.x, 0.0, 0.014)
+				velocity.x = lerpf(velocity.x, 0.0, 0.010)
 
 	move_and_slide()
 
@@ -503,16 +504,19 @@ func _get_charge_ratio() -> float:
 	return clampf((_charge_time - charge_min_s) / maxf(charge_full_s - charge_min_s, 0.01), 0.0, 1.0)
 
 
-func _get_launch_speed(world_n: Vector2, ratio: float) -> float:
+func _get_launch_speed(world_n: Vector2, ratio: float, mag: Dictionary = _attached_magnet) -> float:
 	var base := lerpf(v_min, v_max, ratio)
-	# Vertical wall strips (horizontal launch) get a 1.20x boost so wide horizontal relays feel punchy!
-	if absf(world_n.x) >= 0.35:
-		return base * 1.20
-	# Small 1x1 embedded vertical bounce pads get a 1.14x boost so they comfortably reach upper vertical strips!
-	var mr: Rect2 = _attached_magnet.get("rect", Rect2())
+	# Vertical wall strips (horizontal launch): leftward launches get a 1.28x boost, rightward 1.22x!
+	if world_n.x <= -0.35:
+		return base * 1.28
+	if world_n.x >= 0.35:
+		return base * 1.22
+	# Small 1x1 embedded vertical bounce pads get a 1.08x boost so they comfortably reach upper vertical strips!
+	var mr: Rect2 = mag.get("rect", Rect2())
 	if mr.size.x > 0.0 and mr.size.x <= cell_size * 1.35 and mr.size.y <= cell_size * 1.35:
-		return base * 1.14
-	return base
+		return base * 1.08
+	# Wider horizontal floor bounce pads (e.g., bottom M1) get a slight 1.05x lift boost
+	return base * 1.05
 
 
 func _draw_magnet_overlay() -> void:
