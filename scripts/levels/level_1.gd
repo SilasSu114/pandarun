@@ -192,12 +192,14 @@ func _on_exit_entered(_p: Node) -> void:
 	shell.dialogue_finished.connect(func() -> void:
 		var fade_layer := CanvasLayer.new()
 		fade_layer.layer = 110
+		fade_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(fade_layer)
 		var fade := ColorRect.new()
 		fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 		fade.color = Color(0, 0, 0, 0)
 		fade_layer.add_child(fade)
-		var tw := create_tween()
+		var tw := fade_layer.create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		tw.tween_property(fade, "color:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
 		tw.finished.connect(func() -> void:
 			get_tree().change_scene_to_file("res://scenes/ui/xp_boot_transition.tscn")

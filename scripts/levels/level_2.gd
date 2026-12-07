@@ -52,16 +52,18 @@ func _ready() -> void:
 	_build_scanning_laser()
 	_spawn_player()
 
-	# Smooth 0.45s fade-in from black (seamless arrival from XP Boot screen!)
+	# Smooth 0.45s fade-in from black (PROCESS_MODE_ALWAYS so dialogue auto-pause NEVER freezes the black fade!)
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = 110
+	fade_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(fade_layer)
 	var fade := ColorRect.new()
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade.color = Color(0, 0, 0, 1.0)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_layer.add_child(fade)
-	var ftw := create_tween()
+	var ftw := fade_layer.create_tween()
+	ftw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	ftw.tween_property(fade, "color:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	ftw.finished.connect(fade_layer.queue_free)
 

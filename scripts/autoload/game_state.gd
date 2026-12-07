@@ -14,6 +14,7 @@ var _datamosh_busy: bool = false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().node_added.connect(_on_node_added)
 	_build_datamosh_overlay()
 
@@ -44,14 +45,16 @@ func play_datamosh_transition(next_scene_path: String) -> void:
 
 	# Phase 1 (0.0s -> 0.65s): Surge live screen into 100% Datamosh corruption
 	var tw_in := create_tween()
+	tw_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw_in.tween_method(func(v: float) -> void: mat.set_shader_parameter("intensity", v), 0.0, 1.0, 0.65).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tw_in.finished.connect(func() -> void:
 		# Peak swap: seamlessly switch scene underneath 100% glitch!
 		get_tree().change_scene_to_file(next_scene_path)
 		AudioManager.play_sfx("rotate", 0.05)
 		await get_tree().process_frame
-		# Phase 2 (0.65s -> 1.25s): Reassemble signal cleanly into Lv.3!
+		# Phase 2 (0.65s -> 1.25s): Reassemble signal cleanly into next level!
 		var tw_out := create_tween()
+		tw_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		tw_out.tween_method(func(v: float) -> void: mat.set_shader_parameter("intensity", v), 1.0, 0.0, 0.60).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw_out.finished.connect(func() -> void:
 			_datamosh_layer.visible = false
