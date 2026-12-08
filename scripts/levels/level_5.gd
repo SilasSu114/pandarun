@@ -338,17 +338,17 @@ func _build_grid_room(json_path: String, is_c1: bool, show_intro: bool) -> void:
 		var is_pow := init_pow.has(mid)
 		var entry: Dictionary
 		if is_c1 and mid == "M4":
-			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 4.0 * CELL), 4.2, is_pow)
+			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 5.5 * CELL), 3.0, is_pow)
 			entry["launch_mult"] = 1.50
 		elif is_c1 and mid == "M6":
-			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 5.0 * CELL), 4.4, is_pow)
+			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 6.5 * CELL), 3.1, is_pow)
 		elif (not is_c1) and mid == "M1":
-			entry = _make_moving_magnet(mid, mr, mr.get_center() - Vector2(0.0, 1.0 * CELL), mr.get_center() + Vector2(0.0, 1.0 * CELL), 3.6, is_pow)
+			entry = _make_moving_magnet(mid, mr, mr.get_center() - Vector2(0.0, 1.2 * CELL), mr.get_center() + Vector2(0.0, 1.2 * CELL), 2.6, is_pow)
 		elif (not is_c1) and mid == "M3":
-			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 4.0 * CELL), 4.2, is_pow)
+			entry = _make_moving_magnet(mid, mr, mr.get_center(), mr.get_center() + Vector2(0.0, 5.5 * CELL), 3.0, is_pow)
 			entry["launch_mult"] = 1.42
 		elif (not is_c1) and mid == "M5":
-			entry = _make_moving_magnet(mid, mr, mr.get_center() - Vector2(0.0, 2.0 * CELL), mr.get_center() + Vector2(0.0, 4.0 * CELL), 4.4, is_pow)
+			entry = _make_moving_magnet(mid, mr, mr.get_center() - Vector2(0.0, 2.5 * CELL), mr.get_center() + Vector2(0.0, 5.5 * CELL), 3.1, is_pow)
 		else:
 			_add_solid_rect(mr, false)
 			# Note: horizontal floor/platform pads also act as landing surfaces for arc preview
@@ -848,12 +848,14 @@ func _build_c3(show_intro: bool) -> void:
 	# Purple Repel Pinball Pads:
 	# R1 (4..6, 21..22): catches upward launch from M1 and bounces RIGHT onto P1!
 	repel_list.append(_make_repel_pad("C3_R1", _cell_rect(4, 21, 3, 2), Vector2.RIGHT, 17.5, 9.5, "⇒"))
-	# R2 (29..30, 7..11): catches rightward launch from vertical rail MV2 and bounces UP-LEFT onto P3!
-	repel_list.append(_make_repel_pad("C3_R2", _cell_rect(29, 7, 2, 5), Vector2.LEFT, 14.5, 19.5, "⇐"))
+	# R2 (29..30, 7..11): catches rightward launch from vertical rail MV2 and bounces high UP-LEFT cleanly over P3!
+	repel_list.append(_make_repel_pad("C3_R2", _cell_rect(29, 7, 2, 5), Vector2.LEFT, 14.0, 24.0, "⇐"))
 
-	# Moving Magnet Rails (full 4-sided solid collision; MV2 stops cleanly below P3!):
-	# MV1: Horizontal slider gliding row 22 (2 cells above P1 -> easy W jump!), x=12..25
-	magnet_list.append(_make_moving_magnet("C3_MV1", _cell_rect(24, 22, 3, 1), _cell_center(25.0, 22.0), _cell_center(12.0, 22.0), 4.6))
+	# Moving Magnet Rails (MV1 anti-cheese: x=12..20 & 0.94x lift so it lands cleanly on P2 without reaching R2!):
+	# MV1: Horizontal slider gliding row 22 (2 cells above P1 -> easy W jump!), x=12..20
+	var mv1 := _make_moving_magnet("C3_MV1", _cell_rect(19, 22, 3, 1), _cell_center(20.0, 22.0), _cell_center(12.0, 22.0), 4.0)
+	mv1["launch_mult"] = 0.94
+	magnet_list.append(mv1)
 	# MV2: Vertical slider gliding col 16, y=9..11.5 (never crushes player on P2 -> attach RIGHT face & launch into R2!)
 	magnet_list.append(_make_moving_magnet("C3_MV2", _cell_rect(16, 11, 1, 3), _cell_center(16.0, 11.5), _cell_center(16.0, 9.0), 3.8))
 
@@ -961,20 +963,20 @@ func _build_c4(show_intro: bool) -> void:
 		one_way_rects.append(pr)
 		stage.add_child(_make_oneway_platform_visual(pr))
 
-	# 5 Orange 1.5s Overload Magnet Strips/Pads — vertical strips glide gently up & down!
+	# 5 Orange 1.5s Overload Magnet Strips/Pads — vertical strips glide briskly with generous vertical travel!
 	# All upward pads use 0.84x (~7.2 cells rise): strictly below P1/P2/P3 (8-9 cells) so player MUST relay via OV1/OV3/OV5!
-	# Step 1: OV1 (col 7, moving vertically y=22.0..24.6) -> launch RIGHT onto P1
-	magnet_list.append(_make_moving_overload_magnet("C4_OV1", _cell_rect(7, 21, 1, 5), _cell_center(7.0, 22.0), _cell_center(7.0, 24.6), 3.6, 1.5))
-	# Step 2: OV2 pad on P1 (20..22, 25) -> launch UP into moving OV3 (col 23, y=14.2..16.8) -> launch LEFT onto P2
+	# Step 1: OV1 (col 7, moving vertically y=20.5..25.5, 5.0 cells) -> launch RIGHT onto P1
+	magnet_list.append(_make_moving_overload_magnet("C4_OV1", _cell_rect(7, 21, 1, 5), _cell_center(7.0, 20.5), _cell_center(7.0, 25.5), 2.4, 1.5))
+	# Step 2: OV2 pad on P1 (20..22, 25) -> launch UP into moving OV3 (col 23, y=12.5..17.5, 5.0 cells) -> launch LEFT onto P2
 	var ov2 := _make_overload_magnet("C4_OV2", _cell_rect(20, 25, 3, 1), 1.5, one_way_rects)
 	ov2["launch_mult"] = 0.84
 	magnet_list.append(ov2)
-	magnet_list.append(_make_moving_overload_magnet("C4_OV3", _cell_rect(23, 13, 1, 5), _cell_center(23.0, 14.2), _cell_center(23.0, 16.8), 3.4, 1.5))
-	# Step 3: OV4 pad on P2 (8..10, 17) -> launch UP into moving OV5 (col 7, y=6.2..8.4) -> launch RIGHT onto P3!
+	magnet_list.append(_make_moving_overload_magnet("C4_OV3", _cell_rect(23, 13, 1, 5), _cell_center(23.0, 12.5), _cell_center(23.0, 17.5), 2.2, 1.5))
+	# Step 3: OV4 pad on P2 (8..10, 17) -> launch UP into moving OV5 (col 7, y=4.2..9.6, 5.4 cells) -> launch RIGHT onto P3!
 	var ov4 := _make_overload_magnet("C4_OV4", _cell_rect(8, 17, 3, 1), 1.5, one_way_rects)
 	ov4["launch_mult"] = 0.84
 	magnet_list.append(ov4)
-	magnet_list.append(_make_moving_overload_magnet("C4_OV5", _cell_rect(7, 4, 1, 5), _cell_center(7.0, 6.2), _cell_center(7.0, 8.4), 3.2, 1.5))
+	magnet_list.append(_make_moving_overload_magnet("C4_OV5", _cell_rect(7, 4, 1, 5), _cell_center(7.0, 4.2), _cell_center(7.0, 9.6), 2.1, 1.5))
 
 	# Bonus final Log Shard #8 on top right
 	_spawn_log_shard("c4_27_6", 27, 6)

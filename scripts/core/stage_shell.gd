@@ -8,6 +8,7 @@ var _theme: Theme
 var _log_label: RichTextLabel
 var _objective_label: Label
 var _angle_label: Label
+var _space_key_label: Label
 var _space_help_label: Label
 var _interact_help_label: Label
 var _status_badge: Label
@@ -246,6 +247,7 @@ func _build_hud() -> void:
 		v.text = b[1]
 		v.add_theme_font_size_override("font_size", 18)
 		if b[0] == "[SPACE]":
+			_space_key_label = k
 			_space_help_label = v
 		elif b[0] == "[E]":
 			_interact_help_label = v
@@ -492,10 +494,12 @@ func set_interact_help(txt: String) -> void:
 func set_magnet_mode_hud(status_text: String, shards: int, total_shards: int) -> void:
 	if _angle_label:
 		_angle_label.text = "磁吸状态：%s  |  碎片：%d/%d" % [status_text, shards, total_shards]
+	if _space_key_label:
+		_space_key_label.text = "[长按 E]"
 	if _space_help_label:
-		_space_help_label.text = "（本关已改为按住 [E] 磁吸蓄力）"
+		_space_help_label.text = "吸附磁条 / 蓄力弹射跳跃"
 	if _interact_help_label:
-		_interact_help_label.text = "机关交互 / 吸附弹射"
+		_interact_help_label.text = "机关交互 / 删除文件"
 
 
 func toggle_pause() -> void:

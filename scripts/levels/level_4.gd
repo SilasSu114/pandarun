@@ -852,7 +852,7 @@ func _build_final(show_intro: bool = true) -> void:
 	stage.add_child(mp)
 	player = mp
 
-	shell.set_interact_help("机关交互 / 吸附弹射")
+	shell.set_interact_help("机关交互 / 按 [E] 弹射跳跃")
 	GameState.set_objective("最终核心战 (FINAL)：每 2.5s 自动旋转（可按 [SPACE] 抢转），按住 [E] 吸附墙体蓄力弹射穿透核心 5 次！")
 	if show_intro:
 		mp.set_physics_frozen(true)
