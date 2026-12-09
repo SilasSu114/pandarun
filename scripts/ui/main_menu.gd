@@ -155,8 +155,10 @@ func _build_usb_cutscene_layer() -> void:
 			if _usb_dlg_root.visible:
 				_on_usb_dlg_confirm()
 			else:
-				_usb_waiting_ok = false
-				_enter_level_1()
+				_trigger_glitch(0.55, 0.22)
+				_usb_hint_label.text = "点击对话框 [OK] 或按 [E] 继续"
+				_usb_hint_label.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0))
+				_start_usb_story_dialogue()
 		else:
 			_cancel_usb_scan()
 	)
@@ -312,9 +314,8 @@ func _process(delta: float) -> void:
 			_usb_waiting_ok = true
 			_trigger_glitch(0.85, 0.35)
 			AudioManager.play_sfx("glitch_2", 0.06)
-			_usb_hint_label.text = "⚠ 发现病毒 Trojan.exe！点击对话框 [OK] 或按 [E] 继续"
+			_usb_hint_label.text = "⚠ 检测到高危威胁！点击报错窗口 [OK] 或按 [E] 查看详情"
 			_usb_hint_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.38))
-			_start_usb_story_dialogue()
 		else:
 			_usb_frame_rect.texture = _usb_frames[_usb_index]
 			if _usb_index % 3 == 0:
@@ -331,8 +332,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _usb_dlg_root.visible:
 			_on_usb_dlg_confirm()
 		else:
-			_usb_waiting_ok = false
-			_enter_level_1()
+			_trigger_glitch(0.55, 0.22)
+			_usb_hint_label.text = "点击对话框 [OK] 或按 [E] 继续"
+			_usb_hint_label.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0))
+			_start_usb_story_dialogue()
 		return
 	if _usb_playing and (event.is_action_pressed("rotate_cw") or event.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
@@ -341,9 +344,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_usb_frame_rect.texture = _usb_frames[_usb_index]
 		_usb_playing = false
 		_usb_waiting_ok = true
-		_usb_hint_label.text = "⚠ 发现病毒 Trojan.exe！点击对话框 [OK] 或按 [E] 继续"
+		_trigger_glitch(0.85, 0.35)
+		AudioManager.play_sfx("glitch_2", 0.06)
+		_usb_hint_label.text = "⚠ 检测到高危威胁！点击报错窗口 [OK] 或按 [E] 查看详情"
 		_usb_hint_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.38))
-		_start_usb_story_dialogue()
 		return
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
