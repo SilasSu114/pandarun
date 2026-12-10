@@ -14,6 +14,8 @@ config/name="熊猫卫士：逆转协议"
 config/description="以场景顺时针90°旋转为核心机制的Y2K复古系统2D平台跳跃解谜游戏"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://assets/ui/app_icon.png"
+config/windows_native_icon="res://assets/ui/app_icon.ico"
 
 [autoload]
 

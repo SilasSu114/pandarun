@@ -256,6 +256,7 @@ func _build_room_out(show_intro: bool) -> void:
 	f2_sp.position = f2_rect.get_center()
 	var f2_sc := f2_rect.size.x / maxf(f2_sp.texture.get_width(), 1.0)
 	f2_sp.scale = Vector2(f2_sc, f2_sc)
+	f2_sp.rotation = PI * 0.5
 	f2_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	f2_root.add_child(f2_sp)
 	var f2 := InteractiveMechanism.new()
@@ -310,9 +311,17 @@ func _build_room_out(show_intro: bool) -> void:
 		root_n.visible = false
 		stage.add_child(root_n)
 
+		var pad := 5.0
 		var panel := Panel.new()
-		panel.position = r.position
-		panel.size = r.size
+		panel.position = r.position - Vector2(pad, pad)
+		panel.size = r.size + Vector2(pad * 2.0, pad * 2.0)
+		var outer_st := StyleBoxFlat.new()
+		outer_st.bg_color = Color(0.0, 1.0, 0.0, 1.0)
+		panel.add_theme_stylebox_override("panel", outer_st)
+
+		var inner_panel := Panel.new()
+		inner_panel.position = Vector2(pad, pad)
+		inner_panel.size = r.size
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(0.85, 0.54, 0.05, 1.0)
 		st.border_width_left = 3
@@ -320,7 +329,8 @@ func _build_room_out(show_intro: bool) -> void:
 		st.border_width_right = 3
 		st.border_width_bottom = 3
 		st.border_color = Color(0.08, 0.09, 0.11, 1.0)
-		panel.add_theme_stylebox_override("panel", st)
+		inner_panel.add_theme_stylebox_override("panel", st)
+		panel.add_child(inner_panel)
 		root_n.add_child(panel)
 
 		var body := _add_collider(root_n, r.get_center(), r.size)

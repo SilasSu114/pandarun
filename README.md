@@ -1,4 +1,4 @@
-# 《熊猫卫士：逆转协议》 (Panda Guard: Reversal Protocol) — v1.6.9
+# 《熊猫卫士：逆转协议》 (Panda Guard: Reversal Protocol) — V1.0 正式版
 
 一款以**场景顺时针 90° 旋转**为核心机制的 **Y2K 复古电脑系统风格 2D 平台跳跃解谜游戏**（基于 **Godot 4.7** 开发）。
 
@@ -23,7 +23,7 @@
 | `ESC` | 系统暂停菜单（开关 CRT 滤镜、全屏/窗口切换、返回主菜单） |
 
 ## 运行方式
-- **直接游玩**：前往本仓库 [GitHub Releases 最新版本](https://github.com/SilasSu114/pandarun/releases/latest) 下载单文件可执行程序 `PandaGuard-v1.6.9.exe`，双击即可运行（无需安装 Godot）。
+- **直接游玩**：前往本仓库 [GitHub Releases 最新版本](https://github.com/SilasSu114/pandarun/releases/latest) 下载单文件可执行程序 `PandaGuard-V1.0.exe`，双击即可运行（无需安装 Godot）。
 - **源码打开**：使用 **Godot 4.7+** 导入根目录的 `project.godot` 按 `F5` 运行。
 
 ## 制作团队
