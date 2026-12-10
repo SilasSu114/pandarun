@@ -91,7 +91,8 @@ func _physics_process(_delta: float) -> void:
 		var base_sz: Vector2 = entry["size"]
 		var world_sz := Vector2(base_sz.y, base_sz.x) if rot_odd else base_sz
 		var b_rect := Rect2(body.global_position - world_sz * 0.5, world_sz)
-		# Pass through when jumping upward from below or currently overlapping the block!
+		var is_horizontal := world_sz.x > world_sz.y
+		# Pass through ONLY when horizontal and jumping upward from below; vertical blocks stay solid walls!
 		var player_above := (p_pos.y + 27.0) <= (b_rect.position.y + 12.0)
 		if player_above:
 			cs.disabled = false
@@ -101,6 +102,8 @@ func _physics_process(_delta: float) -> void:
 					var cb: Callable = entry.get("on_landed", Callable())
 					if cb.is_valid():
 						cb.call()
+		elif not is_horizontal:
+			cs.disabled = false
 		elif player.velocity.y < -15.0 or p_rect.intersects(b_rect):
 			cs.disabled = true
 		else:
@@ -536,19 +539,24 @@ func _build_room_in1(show_intro: bool) -> void:
 			return
 		png_state["selected"] = true
 		png_sp.texture = load(dir + "png_selected.png")
+		# Freeze player & rotation immediately during slide-in so player can NEVER enter or get trapped inside Preview!
+		player.set_physics_frozen(true)
+		stage.allow_player_rotation = false
 		preview_group.visible = true
 		AudioManager.play_sfx("pickup")
 		GameState.request_glitch(0.35, 0.18)
 		var stw := preview_group.create_tween()
 		stw.tween_property(preview_group, "position", Vector2.ZERO, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		stw.finished.connect(func() -> void:
+			# Safety guard: ensure player is strictly outside (below) the Preview splitter bar before enabling colliders!
+			var safe_y := dash_rect.end.y + 34.0
+			if player.position.y < safe_y:
+				player.position.y = safe_y
 			prev_cs.set_deferred("disabled", false)
 			dash_cs.set_deferred("disabled", false)
 			log_btn.enabled = true
 			GameState.push_log("【Preview】预览栏与虚线平台已丝滑展开！请绕路前往虚线下方的红色【LOG】按 [E] 修复！")
 			GameState.set_objective("借助展开的虚线预览栏与左侧柱子绕到【LOG】处按 [E] 修复，再原路返回回退")
-			player.set_physics_frozen(true)
-			stage.allow_player_rotation = false
 			shell.show_dialogue([
 				{"speaker": "panda", "text": "嗯！接下来是log"}
 			])
