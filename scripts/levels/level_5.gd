@@ -718,6 +718,7 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	q_panel.visible = false
 	stage.add_child(q_panel)
 
+	var perm_collected := {"count": 0, "total": 0}
 	var q_btn := InteractiveMechanism.new()
 	q_btn.position = q_pos
 	q_btn.enabled = false
@@ -727,6 +728,10 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	qsh.shape = qrc
 	q_btn.add_child(qsh)
 	q_btn.interacted.connect(func(_p: Node) -> void:
+		if perm_collected["count"] < perm_collected["total"]:
+			AudioManager.play_sfx("death", 0.1)
+			GameState.push_log("必须集齐全部 R / W / X 三项权限（当前 %d/%d）才能过关！" % [perm_collected["count"], perm_collected["total"]])
+			return
 		var miss := _missing_room_shards()
 		if miss > 0:
 			AudioManager.play_sfx("death", 0.1)
@@ -740,7 +745,7 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 	)
 	stage.add_child(q_btn)
 
-	# 5. Three Touch-Activated Permission Switches (R, W, X) from state_gates
+	# 5. Three Touch-Activated Permission Switches (R, W, X) from state_gates — ALL 3 required to unlock Close!
 	var perm_names := ["R 读", "W 写", "X 执行"]
 	var perm_textures := [
 		"res://assets/levels/lv5_c2/perm_r.png",
@@ -748,6 +753,7 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 		"res://assets/levels/lv5_c2/perm_x.png",
 	]
 	var gates: Array = mech.get("state_gates", [])
+	perm_collected["total"] = gates.size()
 	for idx in range(gates.size()):
 		var g: Dictionary = gates[idx]
 		var src: Array = g["source"]
@@ -772,24 +778,24 @@ func _build_c2_objects(mech: Dictionary, magnet_by_id: Dictionary, one_way_rects
 
 		var triggered := {"done": false}
 		var g_powers: Array = g.get("powers", [])
-		var g_reveals: Array = g.get("reveals", [])
 		var pname: String = perm_names[idx]
 		sw_area.body_entered.connect(func(b: Node2D) -> void:
 			if not triggered["done"] and b is MagnetPlayer and not b.is_dead:
 				triggered["done"] = true
+				perm_collected["count"] += 1
 				sw_panel.modulate = Color(0.45, 1.3, 0.65, 0.75)
 				AudioManager.play_sfx("pickup")
 				GameState.request_glitch(0.45, 0.22)
 				for pid in g_powers:
 					if magnet_by_id.has(pid):
 						_power_magnet(magnet_by_id[pid])
-				if g_reveals.has("Q"):
+				if perm_collected["count"] >= perm_collected["total"]:
 					q_panel.visible = true
 					q_btn.enabled = true
-					GameState.push_log("已取回【%s权限】！三项管理员权限全部恢复，【Close】按钮已出现！" % pname)
-					GameState.set_objective("走向绿色【Close】按钮按 [E] 关闭用户文件夹，回到恢复后的桌面")
+					GameState.push_log("已取回【%s权限】（%d/%d）！R / W / X 三项权限全部集齐，【× Close】按钮已出现！" % [pname, perm_collected["count"], perm_collected["total"]])
+					GameState.set_objective("走向红色【× Close】按钮按 [E] 关闭权限中心，进入内存总线 (C3)")
 				else:
-					GameState.push_log("已取回【%s权限】！下一组磁吸平台已通电！" % pname)
+					GameState.push_log("已取回【%s权限】（%d/%d）！集齐全部 R / W / X 权限后解锁【× Close】出口！" % [pname, perm_collected["count"], perm_collected["total"]])
 		)
 		stage.add_child(sw_area)
 
